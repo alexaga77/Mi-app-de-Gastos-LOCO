@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Control personal de gastos, presupuestos y comparativas." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Mis Gastos" />
+  <title>Control y Comparador de Gastos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+    .tab-btn { transition: all 0.15s ease; }
+    .tab-btn.active { background: #2563eb; color: #ffffff; box-shadow: 0 2px 6px rgba(37,99,235,0.3); }
+    .cat-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+    .quick-chip { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .quick-chip:active { transform: scale(0.95); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Barra superior -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-extrabold text-base shadow">€</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">Control &amp; Comparador de Gastos</h1>
+          <div class="flex items-center gap-2 text-[11px] text-slate-300">
+            <span id="badgeRecords" class="inline-flex items-center gap-1 text-emerald-400 font-semibold">● Cargando...</span>
+            <span>•</span>
+            <span id="badgeTotal">0,00 €</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openImportModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+          📥 Importar
+        </button>
+        <button onclick="exportExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition">
+          📤 Excel
+        </button>
+        <button onclick="resetToBaseData()" title="Vaciar los movimientos guardados" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-xs font-medium text-slate-300 border border-slate-700 transition">
+          ↺ Base
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por pestañas -->
+    <div class="max-w-7xl mx-auto px-4 pb-2.5 overflow-x-auto">
+      <div class="inline-flex bg-slate-800/90 p-1 rounded-xl gap-1 min-w-full sm:min-w-0">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300">📊 Comparador</button>
+        <button onclick="switchTab('fixed')" id="tab-fixed" class="tab-btn flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300">🔒 Gastos Fijos</button>
+        <button onclick="switchTab('planner')" id="tab-planner" class="tab-btn flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300">🗓️ Futuros &amp; Presupuesto</button>
+        <button onclick="switchTab('explorer')" id="tab-explorer" class="tab-btn flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300">📋 Movimientos</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notificación Toast -->
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden transform transition-all duration-300 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2"></div>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- BARRA DE ACCESO RÁPIDO (1 TOQUE) -->
+    <section class="card p-3 sm:p-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-slate-800">⚡ Registro Rápido (1 toque hoy)</span>
+          <span class="hidden sm:inline text-xs text-slate-400">Pulsa para añadir al instante con fecha de hoy</span>
+        </div>
+        <button onclick="openQuickEditModal()" class="text-xs font-semibold text-blue-600 hover:text-blue-700">✏️ Personalizar botones</button>
+      </div>
+      <div id="quickActionsBar" class="flex gap-2 overflow-x-auto pb-1"></div>
+    </section>
+
+    <!-- ================= PESTAÑA 1: COMPARADOR Y GRÁFICAS ================= -->
+    <section id="view-dashboard" class="space-y-4">
+      <!-- Controles de comparación -->
+      <div class="card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase">Año Principal</label>
+            <select id="selYearA" onchange="renderAll()" class="mt-0.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-bold text-slate-800"></select>
+          </div>
+          <div class="text-slate-400 font-bold pt-4">vs</div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase">Comparar con</label>
+            <select id="selYearB" onchange="renderAll()" class="mt-0.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase">Filtrar Categoría</label>
+            <select id="selCatFilter" onchange="renderAll()" class="mt-0.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-700 max-w-[170px]"></select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+            <input type="checkbox" id="chkSameMonths" onchange="renderAll()" class="rounded text-blue-600 focus:ring-blue-500" />
+            <span class="text-xs font-semibold text-slate-700">Comparar meses equivalentes</span>
+          </label>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button onclick="setChartType('bar')" id="btnChartBar" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white shadow-sm text-blue-600">Barras</button>
+            <button onclick="setChartType('line')" id="btnChartLine" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600">Líneas</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card p-3.5 sm:p-4">
+          <div class="text-xs font-semibold text-slate-500" id="kpiTitleA">Gasto Año A</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1" id="kpiValA">0,00 €</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="kpiSubA">0 movimientos</div>
+        </div>
+        <div class="card p-3.5 sm:p-4">
+          <div class="text-xs font-semibold text-slate-500" id="kpiTitleB">Referencia</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-700 mt-1" id="kpiValB">0,00 €</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="kpiSubB">0 movimientos</div>
+        </div>
+        <div class="card p-3.5 sm:p-4">
+          <div class="text-xs font-semibold text-slate-500">Diferencia Interanual</div>
+          <div class="text-xl sm:text-2xl font-extrabold mt-1" id="kpiDiff">0,00 €</div>
+          <div class="text-[11px] font-semibold mt-0.5" id="kpiDiffPct">0,0 %</div>
+        </div>
+        <div class="card p-3.5 sm:p-4">
+          <div class="text-xs font-semibold text-slate-500">Media Mensual Real</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1" id="kpiAvg">0,00 €</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="kpiTopCat">Mayor partida: -</div>
+        </div>
+      </div>
+
+      <!-- Gráficas principales -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-4 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Evolución Mensual Comparada (€)</h2>
+            <span class="text-xs text-slate-400" id="chartMonthlySubtitle">Enero – Diciembre</span>
+          </div>
+          <div class="h-64 sm:h-72">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Distribución por Categoría</h2>
+            <span class="text-xs font-semibold text-blue-600" id="donutYearLabel">2026</span>
+          </div>
+          <div class="h-64 sm:h-72">
+            <canvas id="categoryDonutChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ranking con colores de categoría + Tabla comparativa mensual -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Desglose por Categoría (Colores Identificativos)</h2>
+            <span class="text-xs text-slate-400">Año A vs Referencia</span>
+          </div>
+          <div id="categoryBreakdownList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="card p-4 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Matriz Mensual Detallada</h2>
+            <span class="text-xs text-slate-400">Variación € y %</span>
+          </div>
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                <th class="py-2 pr-2">Mes</th>
+                <th class="py-2 px-2 text-right" id="thYearA">Año A</th>
+                <th class="py-2 px-2 text-right" id="thYearB">Ref</th>
+                <th class="py-2 pl-2 text-right">Dif.</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyMatrixBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PESTAÑA 2: GASTOS FIJOS INVARIABLES ================= -->
+    <section id="view-fixed" class="hidden space-y-4">
+      <div class="card p-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">🔒 Radiografía de Gastos Fijos Mensuales</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Partidas recurrentes que pagas todos o casi todos los meses, su importe habitual y su peso fijo sobre tu presupuesto.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-slate-300">Año analizado:</label>
+            <select id="selFixedYear" onchange="renderFixedExpenses()" class="bg-slate-700 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs de Gastos Fijos -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="card p-4 border-l-4 border-indigo-600">
+          <div class="text-xs font-semibold text-slate-500">Cuota Fija Mensual Base</div>
+          <div class="text-2xl font-extrabold text-indigo-700 mt-1" id="fixedMonthlyTotal">0,00 € / mes</div>
+          <div class="text-[11px] text-slate-400 mt-0.5" id="fixedAnnualTotal">0,00 € proyectados al año</div>
+        </div>
+        <div class="card p-4 border-l-4 border-emerald-500">
+          <div class="text-xs font-semibold text-slate-500">% de Gasto Comprometido</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1" id="fixedSharePct">0,0 %</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Del gasto total medio mensual</div>
+        </div>
+        <div class="card p-4 border-l-4 border-amber-500">
+          <div class="text-xs font-semibold text-slate-500">Suscripciones / Fijos Detectados</div>
+          <div class="text-2xl font-extrabold text-amber-700 mt-1" id="fixedCount">0 partidas</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Incluye invariables y recurrentes</div>
+        </div>
+      </div>
+
+      <!-- Lista detallada de Gastos Fijos -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Desglose de Gastos Fijos Invariables y Recurrentes</h3>
+            <p class="text-xs text-slate-500">Clasificados automáticamente según regularidad mensual y estabilidad del importe.</p>
+          </div>
+          <button onclick="cloneFixedToNextYear()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            ⚡ Proyectar todos a 2027 (12 meses)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-[11px] uppercase">
+                <th class="py-2.5 pr-2">Categoría</th>
+                <th class="py-2.5 px-2">Tipo de Fijo</th>
+                <th class="py-2.5 px-2 text-center">Meses Pagados</th>
+                <th class="py-2.5 px-2 text-right">Importe Habitual</th>
+                <th class="py-2.5 px-2 text-right">Total Anual</th>
+                <th class="py-2.5 pl-2 text-right">Acción Rápida</th>
+              </tr>
+            </thead>
+            <tbody id="fixedExpensesBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PESTAÑA 3: FUTUROS GASTOS Y PRESUPUESTOS ================= -->
+    <section id="view-planner" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Formulario de nuevo gasto o gasto futuro -->
+        <div class="card p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">➕ Registrar Gasto o Previsión Futura</h2>
+          <form id="addExpenseForm" onsubmit="handleAddExpense(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600">Fecha</label>
+                <input type="date" id="inpDate" required class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600">Importe (€)</label>
+                <input type="number" id="inpAmount" step="0.01" min="0.01" placeholder="30.00" required class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-bold" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Categoría</label>
+              <input type="text" id="inpCategory" list="catDatalist" placeholder="Ej. Gasolina, Alimentación..." required class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+              <datalist id="catDatalist"></datalist>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600">Concepto / Nota (Opcional)</label>
+              <input type="text" id="inpNote" placeholder="Ej. Mercadona, Seguro coche, Viaje..." class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm" />
+            </div>
+
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chkRepeat" onchange="toggleRepeatBox()" class="rounded text-blue-600" />
+                <span class="text-xs font-semibold text-slate-700">Repetir mensualmente (gasto futuro periódico)</span>
+              </label>
+              <div id="repeatBox" class="hidden mt-2 flex items-center gap-2">
+                <span class="text-xs text-slate-600">Durante</span>
+                <input type="number" id="inpRepeatMonths" value="12" min="2" max="36" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center" />
+                <span class="text-xs text-slate-600">meses seguidos</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+              Guardar Gasto
+            </button>
+          </form>
+        </div>
+
+        <!-- Presupuestos mensuales por categoría -->
+        <div class="card p-4 lg:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">🎯 Control de Presupuesto Mensual por Categoría</h2>
+              <p class="text-xs text-slate-500">Compara el gasto del mes seleccionado frente a tu límite mensual.</p>
+            </div>
+            <input type="month" id="inpBudgetMonth" onchange="renderBudgets()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-slate-700" />
+          </div>
+          <div id="budgetsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[440px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PESTAÑA 4: EXPLORADOR DE MOVIMIENTOS ================= -->
+    <section id="view-explorer" class="hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input type="text" id="searchQuery" oninput="renderExplorer()" placeholder="🔍 Buscar concepto, nota o categoría..." class="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <select id="expYearFilter" onchange="renderExplorer()" class="rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium"></select>
+          <select id="expCatFilter" onchange="renderExplorer()" class="rounded-lg border border-slate-300 px-2.5 py-2 text-sm font-medium"></select>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="expCountLabel">Mostrando 0 movimientos</span>
+          <span class="font-bold text-slate-800" id="expSumLabel">Suma filtrada: 0,00 €</span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[520px]">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] uppercase">
+              <tr>
+                <th class="py-2.5 px-2">Fecha</th>
+                <th class="py-2.5 px-2">Categoría</th>
+                <th class="py-2.5 px-2">Comentario</th>
+                <th class="py-2.5 px-2 text-right">Importe</th>
+                <th class="py-2.5 px-2 text-center">Borrar</th>
+              </tr>
+            </thead>
+            <tbody id="explorerBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTÓN FLOTANTE "+" PARA MÓVIL -->
+  <button onclick="openQuickFabModal()" title="Añadir gasto rápido" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-xl flex items-center justify-center text-2xl font-bold transition">
+    +
+  </button>
+
+  <!-- MODAL ACCESO RÁPIDO MÓVIL (+) -->
+  <div id="quickFabModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">⚡ Añadir Gasto al Instante</h3>
+        <button onclick="closeQuickFabModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Toca un botón frecuente para guardarlo hoy o introduce un importe rápido:</p>
+      <div id="fabPresetGrid" class="grid grid-cols-2 gap-2"></div>
+      <div class="border-t border-slate-100 pt-3">
+        <form onsubmit="handleFabCustomSubmit(event)" class="grid grid-cols-3 gap-2">
+          <input type="text" id="fabCat" list="catDatalist" placeholder="Categoría" required class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-medium" />
+          <input type="number" id="fabAmt" step="0.01" min="0.01" placeholder="Importe €" required class="rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-bold" />
+          <button type="submit" class="rounded-lg bg-blue-600 text-white text-xs font-bold py-2">Guardar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PERSONALIZAR BOTONES RÁPIDOS -->
+  <div id="quickEditModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-lg rounded-2xl p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">✏️ Personalizar Botones Rápidos</h3>
+        <button onclick="closeQuickEditModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="quickPresetsEditorList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <form onsubmit="addNewQuickPreset(event)" class="grid grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+        <input type="text" id="qpLabel" placeholder="Etiqueta (ej. Gasolina)" required class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+        <input type="text" id="qpCat" list="catDatalist" placeholder="Categoría" required class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+        <input type="number" id="qpAmt" step="0.01" min="0.01" placeholder="30.00" required class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
+        <button type="submit" class="rounded-lg bg-emerald-600 text-white text-xs font-bold">Añadir</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTAR EXCEL / CSV -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">📥 Importar Excel (.xlsx) o CSV</h3>
+        <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Compatible con tus exportaciones de Gestor de Gastos. Detecta automáticamente Fecha, Categoría, Cantidad y Comentario.</p>
+      <div class="flex gap-3 text-xs">
+        <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+          <input type="radio" name="importMode" value="merge" checked /> Añadir sin duplicados
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-rose-600">
+          <input type="radio" name="importMode" value="replace" /> Reemplazar todo
+        </label>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileImport(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DATOS HISTÓRICOS EXACTOS (1.115 REGISTROS: 2023 - 2026)
+    // =========================================================
+    const BASE_TUPLES = [];
+
+    // Mantener la misma clave de localStorage para no perder ningún dato previo
+    const STORAGE_KEY = 'gastos_app_records_v2';
+    const BUDGETS_KEY = 'gastos_app_budgets_v2';
+    const PRESETS_KEY = 'gastos_app_quick_presets_v1';
+
+    const MONTHS_ES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const MONTHS_FULL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+    // =========================================================
+    // 2. SISTEMA DE COLORES POR CATEGORÍA (Consistente en toda la app)
+    // =========================================================
+    const CATEGORY_COLORS = {
+      'Alquiler': '#4f46e5',               // Índigo
+      'Gastos hogar': '#0284c7',           // Azul cielo
+      'Casa': '#0ea5e9',                   // Celeste
+      'Alimentación': '#10b981',           // Esmeralda
+      'Restaurante': '#f97316',            // Naranja vivo
+      'Cafetería': '#d97706',              // Ámbar tostado
+      'Mcdonals': '#ea580c',               // Naranja oscuro
+      'Gasolina': '#eab308',               // Amarillo oro
+      'Gastos BMW': '#dc2626',             // Rojo motor
+      'ITV': '#b91c1c',                    // Rojo oscuro
+      'Peajes': '#f59e0b',                 // Ámbar
+      'Parking': '#ca8a04',                // Mostaza
+      'Renfe': '#7c3aed',                  // Violeta
+      'Transporte': '#8b5cf6',             // Púrpura
+      'Colegio farmacéutico': '#0d9488',   // Verde azulado (Teal)
+      'Mcfit': '#059669',                  // Verde fitness
+      'Movil': '#2563eb',                  // Azul
+      'Educación': '#1d4ed8',              // Azul marino
+      'Regalos': '#ec4899',                // Rosa
+      'Ropa': '#db2777',                   // Magenta
+      'Zapatillas y complementos': '#c026d3', // Fucsia
+      'Ocio': '#9333ea',                   // Morado
+      'Fiesta': '#e11d48',                 // Carmesí
+      'Gaming': '#6366f1',                 // Índigo claro
+      'Amazon': '#f59e0b',                 // Naranja Amazon
+      'AliExpress': '#ef4444',             // Rojo AliExpress
+      'Peluquería': '#14b8a6',             // Turquesa
+      'Salud': '#22c55e',                  // Verde salud
+      'Rutina': '#64748b',                 // Pizarra
+      'Viaje Viena- Praga': '#8b5cf6',     // Violeta viaje
+      'Madeira': '#06b6d4',                // Cian isla
+      'Budapest': '#7e22ce',               // Púrpura viaje
+      'Fuerteventura': '#f97316',          // Terracota
+      'Napoles': '#2563eb',                // Azul mediterráneo
+      'Gran canaria': '#eab308',           // Sol
+      'Lanzarote': '#dc2626',              // Volcán
+      'Mallorca': '#0ea5e9',               // Mar
+      'Malaga': '#14b8a6',                 // Costa
+      'Portugal vacaciones': '#16a34a'     // Verde Portugal
+    };
+
+    const FALLBACK_PALETTE = [
+      '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+      '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#6366f1',
+      '#84cc16', '#d946ef', '#0284c7', '#e11d48'
+    ];
+
+    function getCategoryColor(cat) {
+      if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat];
+      let hash = 0;
+      for (let i = 0; i < cat.length; i++) {
+        hash = cat.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return FALLBACK_PALETTE[Math.abs(hash) % FALLBACK_PALETTE.length];
+    }
+
+    function renderCategoryBadge(cat) {
+      const color = getCategoryColor(cat);
+      return `<span class="cat-pill" style="background-color:${color}18; color:${color}; border-color:${color}40;">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${color};"></span>
+        ${escapeHtml(cat)}
+      </span>`;
+    }
+
+    // =========================================================
+    // 3. ESTADO DE LA APLICACIÓN Y BOTONES RÁPIDOS
+    // =========================================================
+    let records = [];
+    let budgets = {};
+    let quickPresets = [];
+    let chartType = 'bar';
+    let monthlyChartInstance = null;
+    let donutChartInstance = null;
+
+    const DEFAULT_PRESETS = [
+      { label: '⛽ Gasolina 30€', cat: 'Gasolina', amount: 30.00, note: '' },
+      { label: '☕ Cafés farma 5€', cat: 'Alimentación', amount: 5.00, note: 'Cafés farma' },
+      { label: '🏋️ McFit 29,90€', cat: 'Mcfit', amount: 29.90, note: '' },
+      { label: '📱 Móvil 18€', cat: 'Movil', amount: 18.00, note: 'Digi' },
+      { label: '🏠 Alquiler 389,26€', cat: 'Alquiler', amount: 389.26, note: '' },
+      { label: '💊 Colegio 33,09€', cat: 'Colegio farmacéutico', amount: 33.09, note: '' },
+      { label: '💇 Peluquería 12,50€', cat: 'Peluquería', amount: 12.50, note: '' },
+      { label: '📦 Amazon 2,49€', cat: 'Amazon', amount: 2.49, note: '' }
+    ];
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          records = JSON.parse(saved);
+        } catch (e) {
+          records = BASE_TUPLES.map((t, idx) => ({ id: 'b_' + idx, d: t[0], c: t[1], a: Number(t[2]), n: t[3] || '' }));
+        }
+      } else {
+        records = BASE_TUPLES.map((t, idx) => ({ id: 'b_' + idx, d: t[0], c: t[1], a: Number(t[2]), n: t[3] || '' }));
+        saveRecords();
+      }
+
+      const savedBudgets = localStorage.getItem(BUDGETS_KEY);
+      if (savedBudgets) {
+        try { budgets = JSON.parse(savedBudgets); } catch (e) { budgets = {}; }
+      }
+      if (Object.keys(budgets).length === 0) {
+        budgets = {
+          'Alquiler': 390,
+          'Alimentación': 140,
+          'Gasolina': 60,
+          'Restaurante': 65,
+          'Gastos hogar': 55,
+          'Cafetería': 25,
+          'Colegio farmacéutico': 35,
+          'Mcfit': 30,
+          'Movil': 18
+        };
+        localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+      }
+
+      const savedPresets = localStorage.getItem(PRESETS_KEY);
+      if (savedPresets) {
+        try { quickPresets = JSON.parse(savedPresets); } catch (e) { quickPresets = [...DEFAULT_PRESETS]; }
+      } else {
+        quickPresets = [...DEFAULT_PRESETS];
+        localStorage.setItem(PRESETS_KEY, JSON.stringify(quickPresets));
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateHeaderBadges();
+    }
+
+    function resetToBaseData() {
+      if (!confirm('¿Vaciar todos los movimientos guardados en este dispositivo? Esta acción no se puede deshacer. Exporta una copia Excel antes si quieres conservarlos.')) return;
+      records = [];
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      showToast('Movimientos eliminados de este dispositivo');
+    }
+
+    function formatEUR(num) {
+      return Number(num || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function updateHeaderBadges() {
+      const total = records.reduce((s, r) => s + r.a, 0);
+      document.getElementById('badgeRecords').textContent = `● ${records.length.toLocaleString('es-ES')} registros`;
+      document.getElementById('badgeTotal').textContent = formatEUR(total);
+    }
+
+    // =========================================================
+    // 4. ACCIONES RÁPIDAS DE 1 TOQUE (GASOLINA 30€, CAFÉS, ETC.)
+    // =========================================================
+    function renderQuickActions() {
+      const bar = document.getElementById('quickActionsBar');
+      const fabGrid = document.getElementById('fabPresetGrid');
+      bar.innerHTML = '';
+      fabGrid.innerHTML = '';
+
+      quickPresets.forEach((p, i) => {
+        const color = getCategoryColor(p.cat);
+        const btn = document.createElement('button');
+        btn.className = 'quick-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border shadow-2xs';
+        btn.style.backgroundColor = color + '14';
+        btn.style.borderColor = color + '45';
+        btn.style.color = '#0f172a';
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>${escapeHtml(p.label)}`;
+        btn.onclick = () => triggerQuickPreset(i);
+        bar.appendChild(btn);
+
+        const fBtn = document.createElement('button');
+        fBtn.className = 'quick-chip flex items-center justify-between p-2.5 rounded-xl text-xs font-bold border text-left';
+        fBtn.style.backgroundColor = color + '14';
+        fBtn.style.borderColor = color + '45';
+        fBtn.innerHTML = `<span class="truncate">${escapeHtml(p.label)}</span><span class="w-2.5 h-2.5 rounded-full shrink-0 ml-1" style="background:${color}"></span>`;
+        fBtn.onclick = () => { triggerQuickPreset(i); closeQuickFabModal(); };
+        fabGrid.appendChild(fBtn);
+      });
+    }
+
+    function triggerQuickPreset(index) {
+      const p = quickPresets[index];
+      if (!p) return;
+      const today = new Date().toISOString().slice(0, 10);
+      records.unshift({
+        id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        d: today,
+        c: p.cat,
+        a: Number(p.amount),
+        n: p.note || ''
+      });
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      showToast(`⚡ Añadido hoy: ${p.cat} (${formatEUR(p.amount)})`);
+    }
+
+    function openQuickFabModal() { document.getElementById('quickFabModal').classList.remove('hidden'); }
+    function closeQuickFabModal() { document.getElementById('quickFabModal').classList.add('hidden'); }
+
+    function handleFabCustomSubmit(e) {
+      e.preventDefault();
+      const cat = document.getElementById('fabCat').value.trim();
+      const amt = parseFloat(document.getElementById('fabAmt').value);
+      if (!cat || isNaN(amt) || amt <= 0) return;
+      const today = new Date().toISOString().slice(0, 10);
+      records.unshift({ id: 'u_' + Date.now(), d: today, c: cat, a: Math.round(amt * 100) / 100, n: '' });
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      document.getElementById('fabCat').value = '';
+      document.getElementById('fabAmt').value = '';
+      closeQuickFabModal();
+      showToast(`✅ Guardado: ${cat} (${formatEUR(amt)})`);
+    }
+
+    function openQuickEditModal() {
+      renderQuickPresetsEditor();
+      document.getElementById('quickEditModal').classList.remove('hidden');
+    }
+    function closeQuickEditModal() { document.getElementById('quickEditModal').classList.add('hidden'); }
+
+    function renderQuickPresetsEditor() {
+      const list = document.getElementById('quickPresetsEditorList');
+      list.innerHTML = quickPresets.map((p, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${getCategoryColor(p.cat)}"></span>
+            <span class="font-bold text-slate-800">${escapeHtml(p.label)}</span>
+            <span class="text-slate-400">(${escapeHtml(p.cat)} · ${formatEUR(p.amount)})</span>
+          </div>
+          <button onclick="removeQuickPreset(${idx})" class="text-rose-600 font-bold px-2">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    function addNewQuickPreset(e) {
+      e.preventDefault();
+      const label = document.getElementById('qpLabel').value.trim();
+      const cat = document.getElementById('qpCat').value.trim();
+      const amount = parseFloat(document.getElementById('qpAmt').value);
+      if (!label || !cat || isNaN(amount)) return;
+      quickPresets.push({ label, cat, amount: Math.round(amount * 100) / 100, note: '' });
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(quickPresets));
+      document.getElementById('qpLabel').value = '';
+      document.getElementById('qpCat').value = '';
+      document.getElementById('qpAmt').value = '';
+      renderQuickPresetsEditor();
+      renderQuickActions();
+      showToast('⚡ Botón rápido añadido');
+    }
+
+    function removeQuickPreset(idx) {
+      quickPresets.splice(idx, 1);
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(quickPresets));
+      renderQuickPresetsEditor();
+      renderQuickActions();
+    }
+
+    // =========================================================
+    // 5. PESTAÑAS Y SELECTORES
+    // =========================================================
+    function switchTab(tab) {
+      ['dashboard', 'fixed', 'planner', 'explorer'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'fixed') renderFixedExpenses();
+      if (tab === 'planner') renderBudgets();
+      if (tab === 'explorer') renderExplorer();
+    }
+
+    function populateSelectors() {
+      const years = [...new Set(records.map(r => r.d.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
+      const cats = [...new Set(records.map(r => r.c))].sort((a, b) => a.localeCompare(b, 'es'));
+
+      const selA = document.getElementById('selYearA');
+      const selB = document.getElementById('selYearB');
+      const selFixed = document.getElementById('selFixedYear');
+      const expYear = document.getElementById('expYearFilter');
+
+      const prevA = selA.value || (years.includes('2026') ? '2026' : years[0]);
+      const prevB = selB.value || (years.includes('2025') ? '2025' : (years[1] || 'AVG'));
+
+      selA.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      selA.value = years.includes(prevA) ? prevA : years[0];
+
+      selB.innerHTML = `<option value="AVG">Media Histórica</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      selB.value = prevB;
+
+      selFixed.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      selFixed.value = years.includes('2026') ? '2026' : years[0];
+
+      expYear.innerHTML = `<option value="ALL">Todos los años</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+      const selCat = document.getElementById('selCatFilter');
+      const expCat = document.getElementById('expCatFilter');
+      const prevCat = selCat.value || 'ALL';
+      selCat.innerHTML = `<option value="ALL">Todas las categorías</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      selCat.value = prevCat;
+      expCat.innerHTML = `<option value="ALL">Todas las categorías</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      document.getElementById('catDatalist').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+    }
+
+    function setChartType(type) {
+      chartType = type;
+      document.getElementById('btnChartBar').className = type === 'bar'
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white shadow-sm text-blue-600'
+        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600';
+      document.getElementById('btnChartLine').className = type === 'line'
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white shadow-sm text-blue-600'
+        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600';
+      renderDashboard();
+    }
+
+    // =========================================================
+    // 6. COMPARADOR INTERANUAL Y GRÁFICAS CON COLORES DE CATEGORÍA
+    // =========================================================
+    function renderDashboard() {
+      const yearA = document.getElementById('selYearA').value;
+      const yearB = document.getElementById('selYearB').value;
+      const catFilter = document.getElementById('selCatFilter').value;
+      const sameMonths = document.getElementById('chkSameMonths').checked;
+
+      const filterFn = r => (catFilter === 'ALL' || r.c === catFilter);
+      const recA = records.filter(r => r.d.startsWith(yearA) && filterFn(r));
+
+      // Determinar meses activos en Año A para comparación equivalente
+      const activeMonthsA = new Set(recA.map(r => parseInt(r.d.slice(5, 7), 10) - 1));
+      const maxMonthA = activeMonthsA.size > 0 ? Math.max(...activeMonthsA) : 11;
+
+      const monthlyA = Array(12).fill(0);
+      recA.forEach(r => {
+        const m = parseInt(r.d.slice(5, 7), 10) - 1;
+        monthlyA[m] += r.a;
+      });
+
+      let monthlyB = Array(12).fill(0);
+      let countB = 0;
+      let labelB = yearB;
+
+      if (yearB === 'AVG') {
+        labelB = 'Media Histórica';
+        const histYears = [...new Set(records.map(r => r.d.slice(0, 4)))].filter(y => y !== yearA);
+        const div = histYears.length || 1;
+        records.filter(r => histYears.includes(r.d.slice(0, 4)) && filterFn(r)).forEach(r => {
+          const m = parseInt(r.d.slice(5, 7), 10) - 1;
+          monthlyB[m] += r.a / div;
+          countB++;
+        });
+        countB = Math.round(countB / div);
+      } else {
+        const recB = records.filter(r => r.d.startsWith(yearB) && filterFn(r));
+        recB.forEach(r => {
+          const m = parseInt(r.d.slice(5, 7), 10) - 1;
+          monthlyB[m] += r.a;
+        });
+        countB = recB.length;
+      }
+
+      if (sameMonths) {
+        for (let m = 0; m < 12; m++) {
+          if (m > maxMonthA) monthlyB[m] = 0;
+        }
+        document.getElementById('chartMonthlySubtitle').textContent = `Enero – ${MONTHS_FULL[maxMonthA]} (meses equivalentes)`;
+      } else {
+        document.getElementById('chartMonthlySubtitle').textContent = 'Enero – Diciembre';
+      }
+
+      const sumA = monthlyA.reduce((s, v) => s + v, 0);
+      const sumB = monthlyB.reduce((s, v) => s + v, 0);
+      const diff = sumA - sumB;
+      const diffPct = sumB > 0 ? ((diff / sumB) * 100) : 0;
+      const monthsWithData = monthlyA.filter(v => v > 0).length || 1;
+
+      document.getElementById('kpiTitleA').textContent = `Gasto ${yearA}`;
+      document.getElementById('kpiValA').textContent = formatEUR(sumA);
+      document.getElementById('kpiSubA').textContent = `${recA.length} movimientos`;
+
+      document.getElementById('kpiTitleB').textContent = labelB;
+      document.getElementById('kpiValB').textContent = formatEUR(sumB);
+      document.getElementById('kpiSubB').textContent = sameMonths ? `Hasta ${MONTHS_ES[maxMonthA]}` : `${countB} movimientos`;
+
+      const diffEl = document.getElementById('kpiDiff');
+      const pctEl = document.getElementById('kpiDiffPct');
+      diffEl.textContent = (diff > 0 ? '+' : '') + formatEUR(diff);
+      diffEl.className = `text-xl sm:text-2xl font-extrabold mt-1 ${diff <= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      pctEl.textContent = `${diff > 0 ? '+' : ''}${diffPct.toFixed(1)} % vs ${labelB}`;
+      pctEl.className = `text-[11px] font-semibold mt-0.5 ${diff <= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      document.getElementById('kpiAvg').textContent = formatEUR(sumA / monthsWithData);
+
+      // Desglose por categorías del Año A vs B
+      const catMapA = {};
+      recA.forEach(r => { catMapA[r.c] = (catMapA[r.c] || 0) + r.a; });
+
+      const catMapB = {};
+      if (yearB === 'AVG') {
+        const histYears = [...new Set(records.map(r => r.d.slice(0, 4)))].filter(y => y !== yearA);
+        const div = histYears.length || 1;
+        records.filter(r => histYears.includes(r.d.slice(0, 4)) && (!sameMonths || parseInt(r.d.slice(5, 7), 10) - 1 <= maxMonthA)).forEach(r => {
+          catMapB[r.c] = (catMapB[r.c] || 0) + (r.a / div);
+        });
+      } else {
+        records.filter(r => r.d.startsWith(yearB) && (!sameMonths || parseInt(r.d.slice(5, 7), 10) - 1 <= maxMonthA)).forEach(r => {
+          catMapB[r.c] = (catMapB[r.c] || 0) + r.a;
+        });
+      }
+
+      const sortedCats = Object.entries(catMapA).sort((a, b) => b[1] - a[1]);
+      document.getElementById('kpiTopCat').textContent = sortedCats.length ? `Mayor: ${sortedCats[0][0]}` : 'Mayor partida: -';
+      document.getElementById('donutYearLabel').textContent = yearA;
+
+      // Renderizar lista de categorías con barras en su propio color
+      const breakdownEl = document.getElementById('categoryBreakdownList');
+      breakdownEl.innerHTML = sortedCats.map(([cat, valA]) => {
+        const valB = catMapB[cat] || 0;
+        const pctTotal = sumA > 0 ? (valA / sumA) * 100 : 0;
+        const color = getCategoryColor(cat);
+        const delta = valA - valB;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
+                <span class="font-bold text-slate-800 truncate">${escapeHtml(cat)}</span>
+                <span class="text-[11px] text-slate-400">(${pctTotal.toFixed(1)}%)</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="font-extrabold text-slate-900">${formatEUR(valA)}</span>
+                <span class="text-[11px] ml-1 ${delta <= 0 ? 'text-emerald-600' : 'text-rose-500'}">(${delta > 0 ? '+' : ''}${delta.toFixed(0)}€)</span>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${Math.min(100, pctTotal)}%; background-color:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Renderizar Matriz Mensual
+      document.getElementById('thYearA').textContent = yearA;
+      document.getElementById('thYearB').textContent = yearB === 'AVG' ? 'Media' : yearB;
+      document.getElementById('monthlyMatrixBody').innerHTML = MONTHS_FULL.map((mName, idx) => {
+        const vA = monthlyA[idx];
+        const vB = monthlyB[idx];
+        const d = vA - vB;
+        const pct = vB > 0 ? ((d / vB) * 100).toFixed(0) + '%' : '-';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 pr-2 font-semibold text-slate-700">${mName}</td>
+            <td class="py-2 px-2 text-right font-bold text-slate-900">${formatEUR(vA)}</td>
+            <td class="py-2 px-2 text-right text-slate-500">${formatEUR(vB)}</td>
+            <td class="py-2 pl-2 text-right font-semibold ${d <= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+              ${vA === 0 && vB === 0 ? '-' : `${d > 0 ? '+' : ''}${d.toFixed(0)}€ (${pct})`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Gráfica Mensual
+      const barColorA = catFilter !== 'ALL' ? getCategoryColor(catFilter) : '#2563eb';
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(document.getElementById('monthlyChart'), {
+        type: chartType,
+        data: {
+          labels: MONTHS_ES,
+          datasets: [
+            {
+              label: yearA,
+              data: monthlyA.map(v => Math.round(v * 100) / 100),
+              backgroundColor: chartType === 'bar' ? barColorA : barColorA + '25',
+              borderColor: barColorA,
+              borderWidth: 2.5,
+              borderRadius: 6,
+              tension: 0.3,
+              fill: chartType === 'line'
+            },
+            {
+              label: labelB,
+              data: monthlyB.map(v => Math.round(v * 100) / 100),
+              backgroundColor: chartType === 'bar' ? '#cbd5e1' : 'transparent',
+              borderColor: '#64748b',
+              borderDash: chartType === 'line' ? [5, 5] : [],
+              borderWidth: 2,
+              borderRadius: 6,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Gráfica Donut con los colores exactos de cada categoría
+      const top8 = sortedCats.slice(0, 8);
+      const restSum = sortedCats.slice(8).reduce((s, x) => s + x[1], 0);
+      const donutLabels = top8.map(x => x[0]);
+      const donutValues = top8.map(x => Math.round(x[1] * 100) / 100);
+      const donutColors = top8.map(x => getCategoryColor(x[0]));
+      if (restSum > 0) {
+        donutLabels.push('Resto');
+        donutValues.push(Math.round(restSum * 100) / 100);
+        donutColors.push('#94a3b8');
+      }
+
+      if (donutChartInstance) donutChartInstance.destroy();
+      donutChartInstance = new Chart(document.getElementById('categoryDonutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: donutLabels,
+          datasets: [{ data: donutValues, backgroundColor: donutColors, borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 10, weight: '600' } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================
+    // 7. DETECTOR DE GASTOS FIJOS INVARIABLES Y RECURRENTES
+    // =========================================================
+    function computeFixedAnalysis(targetYear) {
+      const yearRecs = records.filter(r => r.d.startsWith(targetYear));
+      const totalYearSpend = yearRecs.reduce((s, r) => s + r.a, 0);
+      const activeMonthsInYear = new Set(yearRecs.map(r => r.d.slice(0, 7))).size || 1;
+
+      // Agrupar por categoría
+      const byCat = {};
+      yearRecs.forEach(r => {
+        if (!byCat[r.c]) byCat[r.c] = [];
+        byCat[r.c].push(r);
+      });
+
+      const fixedItems = [];
+      Object.entries(byCat).forEach(([cat, items]) => {
+        const monthsSet = new Set(items.map(x => x.d.slice(0, 7)));
+        const monthsCount = monthsSet.size;
+
+        // Consideramos recurrente mensual si aparece en al menos el 65% de los meses con datos del año (o >= 7 meses)
+        if (monthsCount >= Math.max(3, Math.floor(activeMonthsInYear * 0.65))) {
+          // Calcular total por mes para esa categoría
+          const monthlyTotals = {};
+          items.forEach(x => {
+            const ym = x.d.slice(0, 7);
+            monthlyTotals[ym] = (monthlyTotals[ym] || 0) + x.a;
+          });
+          const vals = Object.values(monthlyTotals).sort((a, b) => a - b);
+          const median = vals[Math.floor(vals.length / 2)];
+          const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
+          const variance = vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / vals.length;
+          const stdDev = Math.sqrt(variance);
+          const cv = mean > 0 ? stdDev / mean : 1; // Coeficiente de variación
+
+          // Clasificación: Invariable exacto (cv < 0.15, ej. Alquiler, Mcfit, Movil, Colegio) vs Recurrente mensual (ej. Luz/Agua, Alimentación, Gasolina)
+          const isStrictInvariant = cv < 0.18;
+          fixedItems.push({
+            cat,
+            monthsCount,
+            totalYear: items.reduce((s, x) => s + x.a, 0),
+            habitualAmount: isStrictInvariant ? median : mean,
+            isStrictInvariant,
+            cv
+          });
+        }
+      });
+
+      // Ordenar primero los fijos invariables y luego por importe habitual descendente
+      fixedItems.sort((a, b) => (b.isStrictInvariant - a.isStrictInvariant) || (b.habitualAmount - a.habitualAmount));
+      return { fixedItems, totalYearSpend, activeMonthsInYear };
+    }
+
+    function renderFixedExpenses() {
+      const targetYear = document.getElementById('selFixedYear').value;
+      const { fixedItems, totalYearSpend, activeMonthsInYear } = computeFixedAnalysis(targetYear);
+
+      const strictItems = fixedItems.filter(x => x.isStrictInvariant);
+      const monthlyStrictSum = strictItems.reduce((s, x) => s + x.habitualAmount, 0);
+      const monthlyAllFixedSum = fixedItems.reduce((s, x) => s + x.habitualAmount, 0);
+      const avgMonthlyTotal = totalYearSpend / activeMonthsInYear;
+      const pctCommitted = avgMonthlyTotal > 0 ? (monthlyStrictSum / avgMonthlyTotal) * 100 : 0;
+
+      document.getElementById('fixedMonthlyTotal').textContent = `${formatEUR(monthlyStrictSum)} / mes`;
+      document.getElementById('fixedAnnualTotal').textContent = `${formatEUR(monthlyStrictSum * 12)} al año solo en fijos invariables (${formatEUR(monthlyAllFixedSum)}/mes con habituales)`;
+      document.getElementById('fixedSharePct').textContent = `${pctCommitted.toFixed(1)} %`;
+      document.getElementById('fixedCount').textContent = `${strictItems.length} invariables · ${fixedItems.length - strictItems.length} habituales`;
+
+      const tbody = document.getElementById('fixedExpensesBody');
+      tbody.innerHTML = fixedItems.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 pr-2">${renderCategoryBadge(item.cat)}</td>
+          <td class="py-3 px-2">
+            ${item.isStrictInvariant
+              ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">🔒 Fijo Invariable</span>'
+              : '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">🔄 Recurrente Mensual</span>'}
+          </td>
+          <td class="py-3 px-2 text-center font-semibold text-slate-700">${item.monthsCount} / ${activeMonthsInYear} meses</td>
+          <td class="py-3 px-2 text-right font-extrabold text-slate-900">${formatEUR(item.habitualAmount)}</td>
+          <td class="py-3 px-2 text-right text-slate-500">${formatEUR(item.totalYear)}</td>
+          <td class="py-3 pl-2 text-right">
+            <button onclick="addSingleFixedToday('${escapeHtml(item.cat)}', ${item.habitualAmount.toFixed(2)})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-bold transition">
+              + Hoy
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addSingleFixedToday(cat, amount) {
+      const today = new Date().toISOString().slice(0, 10);
+      records.unshift({ id: 'u_' + Date.now(), d: today, c: cat, a: Number(amount), n: 'Cuota fija' });
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      showToast(`✅ Añadido: ${cat} (${formatEUR(amount)})`);
+    }
+
+    function cloneFixedToNextYear() {
+      const targetYear = document.getElementById('selFixedYear').value;
+      const { fixedItems } = computeFixedAnalysis(targetYear);
+      const strictItems = fixedItems.filter(x => x.isStrictInvariant);
+      if (!strictItems.length) return;
+      if (!confirm(`¿Proyectar tus ${strictItems.length} gastos fijos invariables (${strictItems.map(x => x.cat).join(', ')}) durante los 12 meses de 2027?`)) return;
+
+      let added = 0;
+      strictItems.forEach(item => {
+        for (let m = 1; m <= 12; m++) {
+          const mm = String(m).padStart(2, '0');
+          const dateStr = `2027-${mm}-05`;
+          const exists = records.some(r => r.d.startsWith(`2027-${mm}`) && r.c === item.cat);
+          if (!exists) {
+            records.push({
+              id: 'p_' + Date.now() + '_' + added,
+              d: dateStr,
+              c: item.cat,
+              a: Math.round(item.habitualAmount * 100) / 100,
+              n: 'Previsión fija 2027'
+            });
+            added++;
+          }
+        }
+      });
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      showToast(`🚀 Proyectados ${added} movimientos fijos en 2027`);
+    }
+
+    // =========================================================
+    // 8. GESTIÓN DE FUTUROS GASTOS Y PRESUPUESTOS
+    // =========================================================
+    function toggleRepeatBox() {
+      document.getElementById('repeatBox').classList.toggle('hidden', !document.getElementById('chkRepeat').checked);
+    }
+
+    function handleAddExpense(e) {
+      e.preventDefault();
+      const baseDate = document.getElementById('inpDate').value;
+      const amount = parseFloat(document.getElementById('inpAmount').value);
+      const cat = document.getElementById('inpCategory').value.trim();
+      const note = document.getElementById('inpNote').value.trim();
+      const repeat = document.getElementById('chkRepeat').checked;
+      const months = repeat ? parseInt(document.getElementById('inpRepeatMonths').value, 10) : 1;
+
+      if (!baseDate || isNaN(amount) || !cat) return;
+
+      const [y, m, d] = baseDate.split('-').map(Number);
+      for (let i = 0; i < months; i++) {
+        const dt = new Date(y, (m - 1) + i, d);
+        const yyyy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getDate()).padStart(2, '0');
+        records.unshift({
+          id: 'u_' + Date.now() + '_' + i,
+          d: `${yyyy}-${mm}-${dd}`,
+          c: cat,
+          a: Math.round(amount * 100) / 100,
+          n: note
+        });
+      }
+
+      saveRecords();
+      populateSelectors();
+      renderAll();
+      document.getElementById('addExpenseForm').reset();
+      document.getElementById('inpDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('repeatBox').classList.add('hidden');
+      showToast(months > 1 ? `🗓️ ${months} gastos futuros guardados` : `✅ Gasto guardado (${formatEUR(amount)})`);
+    }
+
+    function renderBudgets() {
+      const ym = document.getElementById('inpBudgetMonth').value || '2026-12';
+      const monthRecs = records.filter(r => r.d.startsWith(ym));
+      const spentByCat = {};
+      monthRecs.forEach(r => { spentByCat[r.c] = (spentByCat[r.c] || 0) + r.a; });
+
+      const allBudgetCats = [...new Set([...Object.keys(budgets), ...Object.keys(spentByCat)])];
+      const container = document.getElementById('budgetsList');
+
+      container.innerHTML = allBudgetCats.map(cat => {
+        const spent = spentByCat[cat] || 0;
+        const limit = budgets[cat] || 0;
+        const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : (spent > 0 ? 100 : 0);
+        const over = limit > 0 && spent > limit;
+        const catColor = getCategoryColor(cat);
+
+        return `
+          <div class="p-3 rounded-xl border ${over ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50/60'}">
+            <div class="flex items-center justify-between gap-2">
+              ${renderCategoryBadge(cat)}
+              <div class="flex items-center gap-1 text-xs">
+                <span class="text-slate-400">Tope:</span>
+                <input type="number" value="${limit}" min="0" step="5" onchange="updateBudget('${escapeHtml(cat)}', this.value)" class="w-16 rounded border border-slate-300 px-1.5 py-0.5 text-right font-bold bg-white" />
+                <span class="text-slate-500">€</span>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs mt-2">
+              <span class="font-bold ${over ? 'text-rose-600' : 'text-slate-800'}">${formatEUR(spent)}</span>
+              <span class="text-slate-500">${limit > 0 ? `${((spent / limit) * 100).toFixed(0)} %` : 'Sin límite'}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${pct}%; background-color:${over ? '#e11d48' : catColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateBudget(cat, val) {
+      budgets[cat] = Math.max(0, parseFloat(val) || 0);
+      localStorage.setItem(BUDGETS_KEY, JSON.stringify(budgets));
+      renderBudgets();
+    }
+
+    // =========================================================
+    // 9. EXPLORADOR DE MOVIMIENTOS
+    // =========================================================
+    function renderExplorer() {
+      const q = document.getElementById('searchQuery').value.toLowerCase().trim();
+      const yFilter = document.getElementById('expYearFilter').value;
+      const cFilter = document.getElementById('expCatFilter').value;
+
+      const filtered = records
+        .filter(r => (yFilter === 'ALL' || r.d.startsWith(yFilter)))
+        .filter(r => (cFilter === 'ALL' || r.c === cFilter))
+        .filter(r => (!q || r.c.toLowerCase().includes(q) || r.n.toLowerCase().includes(q) || r.d.includes(q)))
+        .sort((a, b) => b.d.localeCompare(a.d));
+
+      const sum = filtered.reduce((s, r) => s + r.a, 0);
+      document.getElementById('expCountLabel').textContent = `Mostrando ${filtered.length} movimientos`;
+      document.getElementById('expSumLabel').textContent = `Suma filtrada: ${formatEUR(sum)}`;
+
+      document.getElementById('explorerBody').innerHTML = filtered.slice(0, 300).map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2 font-mono text-xs text-slate-600 whitespace-nowrap">${r.d}</td>
+          <td class="py-2 px-2">${renderCategoryBadge(r.c)}</td>
+          <td class="py-2 px-2 text-xs text-slate-600">${escapeHtml(r.n) || '<span class="text-slate-300">-</span>'}</td>
+          <td class="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatEUR(r.a)}</td>
+          <td class="py-2 px-2 text-center">
+            <button onclick="deleteRecord('${r.id}')" class="text-slate-400 hover:text-rose-600 font-bold px-1.5">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function deleteRecord(id) {
+      records = records.filter(r => r.id !== id);
+      saveRecords();
+      renderAll();
+      showToast('🗑️ Movimiento eliminado');
+    }
+
+    // =========================================================
+    // 10. IMPORTACIÓN Y EXPORTACIÓN EXCEL / CSV
+    // =========================================================
+    function openImportModal() { document.getElementById('importModal').classList.remove('hidden'); }
+    function closeImportModal() { document.getElementById('importModal').classList.add('hidden'); }
+
+    function handleFileImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
+      const reader = new FileReader();
+
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array', cellDates: true });
+          const sheetName = wb.SheetNames.includes('Gastos') ? 'Gastos' : wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+
+          let headerIdx = 0;
+          for (let i = 0; i < Math.min(10, rows.length); i++) {
+            const rowStr = rows[i].join(' ').toLowerCase();
+            if (rowStr.includes('fecha') && (rowStr.includes('categor') || rowStr.includes('cantidad'))) {
+              headerIdx = i;
+              break;
+            }
+          }
+
+          const headers = rows[headerIdx].map(h => String(h).toLowerCase().trim());
+          const idxDate = headers.findIndex(h => h.includes('fecha'));
+          const idxCat = headers.findIndex(h => h.includes('categor'));
+          const idxAmt = headers.findIndex(h => h.includes('cantidad') || h.includes('importe'));
+          const idxNote = headers.findIndex(h => h.includes('comentario') || h.includes('nota'));
+
+          const parsed = [];
+          for (let i = headerIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || !r.length) continue;
+            let rawDate = r[idxDate >= 0 ? idxDate : 0];
+            let dateStr = '';
+            if (rawDate instanceof Date && !isNaN(rawDate)) {
+              dateStr = rawDate.toISOString().slice(0, 10);
+            } else {
+              const s = String(rawDate).trim();
+              if (/^\d{4}-\d{2}-\d{2}/.test(s)) dateStr = s.slice(0, 10);
+              else if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+                const [dd, mm, yyyy] = s.slice(0, 10).split('/');
+                dateStr = `${yyyy}-${mm}-${dd}`;
+              }
+            }
+            if (!dateStr) continue;
+
+            const cat = String(r[idxCat >= 0 ? idxCat : 1] || 'Otros').trim();
+            let rawAmt = r[idxAmt >= 0 ? idxAmt : 3];
+            if (typeof rawAmt === 'string') rawAmt = parseFloat(rawAmt.replace(',', '.'));
+            if (isNaN(rawAmt) || rawAmt === 0) continue;
+            const note = idxNote >= 0 ? String(r[idxNote] || '').trim() : '';
+
+            parsed.push({
+              id: 'imp_' + Date.now() + '_' + i,
+              d: dateStr,
+              c: cat,
+              a: Math.round(Math.abs(rawAmt) * 100) / 100,
+              n: note
+            });
+          }
+
+          if (!parsed.length) {
+            alert('No se encontraron filas válidas en el archivo.');
+            return;
+          }
+
+          if (mode === 'replace') {
+            records = parsed;
+          } else {
+            const sigs = new Set(records.map(x => `${x.d}|${x.c}|${x.a}|${x.n}`));
+            parsed.forEach(p => {
+              const sig = `${p.d}|${p.c}|${p.a}|${p.n}`;
+              if (!sigs.has(sig)) {
+                records.push(p);
+                sigs.add(sig);
+              }
+            });
+          }
+
+          saveRecords();
+          populateSelectors();
+          renderAll();
+          closeImportModal();
+          showToast(`📥 Importados ${parsed.length} registros correctamente`);
+        } catch (err) {
+          alert('Error leyendo el archivo: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportExcel() {
+      const rows = records
+        .slice()
+        .sort((a, b) => b.d.localeCompare(a.d))
+        .map(r => ({
+          'Fecha y hora': r.d,
+          'Categoría': r.c,
+          'Cantidad en la divisa predeterminada': r.a,
+          'Divisa predeterminada': 'EUR',
+          'Comentario': r.n
+        }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Gastos');
+      XLSX.writeFile(wb, `Mis_Gastos_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('📤 Archivo Excel exportado');
+    }
+
+    function renderAll() {
+      renderQuickActions();
+      renderDashboard();
+      if (!document.getElementById('view-fixed').classList.contains('hidden')) renderFixedExpenses();
+      if (!document.getElementById('view-planner').classList.contains('hidden')) renderBudgets();
+      if (!document.getElementById('view-explorer').classList.contains('hidden')) renderExplorer();
+    }
+
+    // Inicializar
+    loadState();
+    updateHeaderBadges();
+    populateSelectors();
+    document.getElementById('inpDate').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('inpBudgetMonth').value = new Date().toISOString().slice(0, 7);
+    renderAll();
+  </script>
+<script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('No se pudo registrar el modo PWA:', err));
+      });
+    }
+  </script>
+</body>
+</html>
