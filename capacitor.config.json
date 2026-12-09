@@ -1,0 +1,11 @@
+{
+  "appId": "com.misgastos.app",
+  "appName": "Mis Gastos",
+  "webDir": "dist",
+  "backgroundColor": "#1c1b1a",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

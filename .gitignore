@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.local
+android/app/build
+android/.gradle
+_obsoleto
+site
+# Firma del APK: nunca al repo
+*.jks
+*.keystore
+android/app/release
+.idea
+.wrangler
+android/build-log.txt

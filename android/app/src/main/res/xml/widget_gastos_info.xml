@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 3x1 por defecto; se puede estirar. Se actualiza desde la app y cada 6 h (cambio de mes). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_gastos"
+    android:minWidth="180dp"
+    android:minHeight="56dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="56dp"
+    android:previewLayout="@layout/widget_gastos"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="21600000"
+    android:widgetCategory="home_screen" />

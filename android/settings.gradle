@@ -1,0 +1,8 @@
+// Los plugins de Capacitor 9 compilan con Java 21: Gradle lo descarga solo si no esta instalado
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+include ':app'
+
+apply from: 'capacitor.settings.gradle'

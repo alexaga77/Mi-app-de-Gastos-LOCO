@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mis Gastos</string>
+    <string name="title_activity_main">Mis Gastos</string>
+    <string name="package_name">com.misgastos.app</string>
+    <string name="custom_url_scheme">com.misgastos.app</string>
+    <string name="widget_name">Gasto del mes</string>
+    <string name="widget_description">Lo que llevas gastado este mes y un botón para apuntar un gasto.</string>
+    <string name="widget_add">Apuntar gasto</string>
+</resources>
