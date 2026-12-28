@@ -9,7 +9,12 @@ import { TITLES, VIEWS } from './nav.js';
 export default function AppShell({ view, go, children }) {
   const { openAdd } = useApp();
   const tab = view === 'categories' ? 'settings' : view;
-  const mobileTabs = VIEWS.filter(v => v.id !== 'settings');
+  // En móvil, Cuadre y Ajustes van arriba: abajo caben cuatro secciones y el +
+  const mobileTabs = VIEWS.filter(v => !['settings', 'reconcile'].includes(v.id));
+  // El + apunta lo que toca según la pantalla (dentro se puede cambiar)
+  const isIncome = view === 'income';
+  const add = () => openAdd({}, isIncome ? 'incomes' : 'expenses');
+  const addLabel = isIncome ? 'Apuntar ingreso' : 'Apuntar gasto';
   const manage = () => go('settings', { section: 'profiles' });
 
   return (
@@ -17,7 +22,7 @@ export default function AppShell({ view, go, children }) {
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-5 bg-chrome px-4 py-6 text-white/70 lg:flex">
         <Logo />
         <ProfileSwitcher onManage={manage} />
-        <button className="btn-primary w-full" onClick={() => openAdd()}><Icon name="plus" /> Apuntar gasto</button>
+        <button className={`${isIncome ? 'btn-income' : 'btn-primary'} w-full`} onClick={add}><Icon name="plus" /> {addLabel}</button>
         <nav className="flex flex-col gap-1" aria-label="Secciones">
           {VIEWS.map(v => (
             <button key={v.id} onClick={() => go(v.id)} aria-current={tab === v.id ? 'page' : undefined}
@@ -35,6 +40,9 @@ export default function AppShell({ view, go, children }) {
             <ProfileSwitcher compact onManage={manage} />
             <div className="flex items-center">
               <SyncBadge dark onClick={() => go('settings', { section: 'account' })} />
+              <button className={`icon-btn hover:bg-white/10 hover:text-white ${tab === 'reconcile' ? 'text-white' : 'text-white/70'}`} onClick={() => go('reconcile')} aria-label="Cuadre con el banco">
+                <Icon name="reconcile" />
+              </button>
               <button className={`icon-btn hover:bg-white/10 hover:text-white ${tab === 'settings' ? 'text-white' : 'text-white/70'}`} onClick={() => go('settings')} aria-label="Ajustes">
                 <Icon name="settings" />
               </button>
@@ -51,7 +59,7 @@ export default function AppShell({ view, go, children }) {
           <div className="mx-auto grid max-w-lg grid-cols-5 items-end px-2">
             {mobileTabs.slice(0, 2).map(v => <TabButton key={v.id} v={v} active={tab === v.id} onClick={() => go(v.id)} />)}
             <div className="flex justify-center">
-              <button onClick={() => openAdd()} aria-label="Apuntar gasto" className="-mt-5 mb-1 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-brand/30 active:scale-95">
+              <button onClick={add} aria-label={addLabel} className={`-mt-5 mb-1 flex size-14 items-center justify-center rounded-full text-white shadow-lg transition-colors active:scale-95 ${isIncome ? 'bg-income shadow-income/30' : 'bg-brand shadow-brand/30'}`}>
                 <Icon name="plus" className="size-7" strokeWidth={2.2} />
               </button>
             </div>

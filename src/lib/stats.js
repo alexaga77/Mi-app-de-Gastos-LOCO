@@ -151,3 +151,26 @@ export function categorySeries(list, tree, catId) {
   const ids = new Set([catId, ...tree.subsOf(catId).map(s => s.id)]);
   return list.filter(e => ids.has(e.category_id));
 }
+
+/** Varios periodos a la vez por categoría: values[i] corresponde a lists[i] */
+export function compareMany(lists, tree) {
+  const maps = lists.map(l => new Map(breakdown(l, tree).map(r => [r.id, r])));
+  const byMax = (x, y) => Math.max(...y.values) - Math.max(...x.values);
+  return [...new Set(maps.flatMap(m => [...m.keys()]))].map(id => {
+    const subs = maps.map(m => new Map((m.get(id)?.subs || []).map(s => [s.id, s.cents])));
+    return {
+      id,
+      values: maps.map(m => m.get(id)?.cents || 0),
+      subs: [...new Set(subs.flatMap(m => [...m.keys()]))].map(sid => ({ id: sid, values: subs.map(m => m.get(sid) || 0) })).sort(byMax),
+    };
+  }).sort(byMax);
+}
+
+/** Totales mes a mes ya sumados. Desde `until` (nº de meses) devuelve null para no pintar el futuro */
+export function runningTotal(months, until = 12) {
+  let acc = 0;
+  return months.map((v, i) => { acc += v; return i < until ? acc : null; });
+}
+
+/** Primer día con datos (o null) */
+export const firstDate = list => list.reduce((min, e) => (!min || e.date < min ? e.date : min), null);

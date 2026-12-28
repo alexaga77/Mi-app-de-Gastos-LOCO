@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { monthLabel, todayLocal, ym, addDays } from '../../lib/dates.js';
 import { eur } from '../../lib/money.js';
 import { norm } from '../../lib/text.js';
@@ -22,8 +23,11 @@ function dayTitle(iso) {
   return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d}/${String(m).padStart(2, '0')}${y !== Number(today.slice(0, 4)) ? `/${y}` : ''}`;
 }
 
-export default function MovementsView() {
-  const { expenses, tree, active, openAdd, notify } = useApp();
+// Lista por días con buscador y filtros. Sirve para gastos y, dentro de Ingresos, para ingresos
+export default function MovementsView({ go }) {
+  const { active, notify } = useApp();
+  const L = useLedger();
+  const { list: all, tree, openAdd } = L;
   const [q, setQ] = useState('');
   const [month, setMonth] = useState(ym(todayLocal()));
   const [cat, setCat] = useState('');
@@ -31,17 +35,17 @@ export default function MovementsView() {
   const [limit, setLimit] = useState(PAGE);
   const query = useDeferredValue(norm(q));
 
-  const months = useMemo(() => monthRange(expenses, ym(todayLocal())).reverse(), [expenses]);
-  const tags = useMemo(() => popularTags(expenses, 30), [expenses]);
+  const months = useMemo(() => monthRange(all, ym(todayLocal())).reverse(), [all]);
+  const tags = useMemo(() => popularTags(all, 30), [all]);
 
   const filtered = useMemo(() => {
     const catIds = cat ? new Set([cat, ...tree.subsOf(cat).map(s => s.id)]) : null;
-    return expenses.filter(e =>
+    return all.filter(e =>
       (!month || e.date.startsWith(month)) &&
       (!catIds || catIds.has(e.category_id)) &&
       (!tag || e.tags?.includes(tag)) &&
       (!query || norm(`${e.note} ${tree.labelOf(e.category_id)} ${(e.tags || []).join(' ')} ${(e.amount_cents / 100).toFixed(2).replace('.', ',')}`).includes(query)));
-  }, [expenses, month, cat, tag, query, tree]);
+  }, [all, month, cat, tag, query, tree]);
 
   const days = useMemo(() => {
     const map = new Map();
@@ -52,14 +56,21 @@ export default function MovementsView() {
   const anyFilter = q || cat || tag || month;
 
   const doExport = async () => {
-    await exportExcel(filtered, tree, `gastos-${active.name.toLowerCase().replace(/\s+/g, '-')}-${month || 'todo'}.xlsx`);
-    notify(`Exportados ${filtered.length} gastos`);
+    await exportExcel([{ sheet: L.Many, list: filtered, tree }], `${L.many}-${active.name.toLowerCase().replace(/\s+/g, '-')}-${month || 'todo'}.xlsx`);
+    notify(`Exportados ${filtered.length} ${L.many}`);
   };
 
-  if (!expenses.length) return <EmptyState title="Sin gastos todavía" text="Lo que apuntes aparecerá aquí, agrupado por días." action={<button className="btn-primary" onClick={() => openAdd()}>Apuntar gasto</button>} />;
+  if (!all.length) return <EmptyState title={`Sin ${L.many} todavía`} text="Lo que apuntes aparecerá aquí, agrupado por días." action={<button className={L.btn} onClick={() => openAdd()}>Apuntar {L.one}</button>} />;
 
   return (
     <div className="space-y-3">
+      {L.kind === 'expenses' && (
+        <button className="card flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 lg:hidden" onClick={() => go('reconcile')}>
+          <Icon name="reconcile" className="size-5 text-brand-ink" />
+          <span className="flex-1 text-sm font-semibold">Cuadrar con el banco</span>
+          <Icon name="right" className="size-4 text-slate-400" />
+        </button>
+      )}
       <div className="card space-y-2 p-3">
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -83,9 +94,9 @@ export default function MovementsView() {
           </select>
         </div>
         <div className="flex items-center justify-between gap-2 pt-1 text-sm">
-          <span className="text-slate-600"><b className="tabular-nums text-slate-900">{eur(sum)}</b> en {filtered.length} {filtered.length === 1 ? 'gasto' : 'gastos'}</span>
+          <span className="text-slate-600"><b className="tabular-nums text-slate-900">{eur(sum)}</b> en {filtered.length} {filtered.length === 1 ? L.one : L.many}</span>
           <div className="flex gap-1">
-            {anyFilter && <button className="btn-ghost min-h-9 px-3" onClick={() => { setQ(''); setCat(''); setTag(''); setMonth(''); }}>Ver todo</button>}
+            {anyFilter && <button className="btn-ghost min-h-9 whitespace-nowrap px-3" onClick={() => { setQ(''); setCat(''); setTag(''); setMonth(''); }}>Ver todo</button>}
             <button className="btn-ghost min-h-9 px-3" onClick={doExport} disabled={!filtered.length}><Icon name="download" className="size-4" /> Excel</button>
           </div>
         </div>

@@ -1,18 +1,19 @@
 # Mis Gastos
 
-App personal para apuntar gastos a mano y compararlos: mes contra mes, año contra año, por categoría y con todo el historial de un vistazo. Solo gastos: sin ingresos, sin gastos recurrentes y sin conexión con el banco. Funciona sin internet y sincroniza con Supabase cuando hay red. Se instala en Android como APK y también se usa en el ordenador.
+App personal para apuntar gastos e ingresos a mano y compararlos: mes contra mes, uno o varios años a la vez, por categoría y con todo el historial de un vistazo. Sin movimientos recurrentes y sin conexión con el banco. Funciona sin internet y sincroniza con Supabase cuando hay red. Se instala en Android como APK y también se usa en el ordenador.
 
 ## Qué hace
 
 - **Apuntar**: botón +, categoría → subcategoría → importe con teclado numérico. Fecha (hoy, ayer u otra), nota con sugerencias y etiquetas (#efectivo, #viaje…). Gastos rápidos para lo que se repite (vienen cargados los de su app anterior, se crean con la ★ o desde Ajustes), sin que nada se apunte solo.
 - **Inicio**: total del mes frente al mes anterior *a la misma altura*, frente al mismo mes del año pasado y frente a la media de todo el historial. Ritmo del mes (gasto acumulado día a día) y reparto por categoría con sus subcategorías.
-- **Comparar**: Mes (contra el anterior, el mismo del año pasado u otro), Año (mismo periodo o completo, mes a mes y resumen anual), Categoría (evolución en 24 meses y por años) e Historial (mapa de calor años × meses).
+- **Ingresos**: su propia pestaña, con categorías, ingresos rápidos, buscador y Excel. Resumen del mes, balance (lo que entra menos lo que sale) y los últimos 12 meses. Van en tablas aparte: no cuentan en los totales de gastos, el Cuadre ni el widget.
+- **Comparar**: Gastos, Ingresos o Balance. Mes (contra el anterior, otro, o el mismo mes de otros años), Año (contra uno, dos, tres, todos o los que marques; mes a mes o acumulado), Categoría (evolución en 24 meses y por años) e Historial (mapa de calor años × meses).
 - **Gastos**: lista por días con buscador y filtros por mes, categoría y etiqueta. Exporta a Excel lo filtrado.
 - **Cuadre con el banco**: sube el Excel de movimientos de ABANCA y la app dice qué cargos *faltan* por apuntar (con botón para apuntarlos ya rellenos), qué gastos *sobran* (normalmente efectivo) y cuáles cuadran. Empareja por importe y fecha a ±3 días. El archivo no sale del dispositivo.
 - **Categorías**: árbol de categorías y subcategorías. Añadir subcategorías en línea, ordenar, cambiar icono y color, mover una subcategoría a otra categoría, fusionar (mueve sus gastos) y archivar (deja de salir al apuntar pero conserva el historial).
 - **Presupuestos silenciosos**: tope mensual opcional por categoría; en Inicio solo se ve la barra, sin avisos.
 - **Perfiles**: varios perfiles en la misma cuenta (él y otra persona), cada uno con sus gastos y categorías.
-- **Importar historial**: el Excel de «Gestor de gastos» (su app anterior) o uno exportado desde aquí. Antes de guardar enseña a qué categoría y subcategoría va cada cosa.
+- **Importar historial**: gastos (hoja «Gastos») o ingresos (hoja «Ingresos») desde el Excel de «Gestor de gastos» (su app anterior) o uno exportado desde aquí. Antes de guardar enseña a qué categoría y subcategoría va cada cosa.
 - **Apariencia**: modo claro, oscuro (negro tiza y rojo) o el del sistema, en Ajustes.
 - **Widget de Android**: gasto del mes en curso, comparación con el mes anterior y botón + que abre directamente la hoja de apuntar.
 
@@ -32,14 +33,14 @@ Requisitos: Node 22 o superior (Node 24 para generar el APK con Capacitor 9).
 ```
 src/
 ├─ main.jsx, App.jsx        # arranque y navegación
-├─ context/                 # AppContext (perfil activo, datos, avisos, hoja de apuntar) y ThemeContext (claro/oscuro)
+├─ context/                 # LedgerContext (gastos o ingresos), AppContext (perfil activo, datos, avisos, hoja de apuntar) y ThemeContext (claro/oscuro)
 ├─ db/                      # base local (Dexie/IndexedDB), escrituras, categorías, importación
 ├─ sync/                    # cliente de Supabase y motor de sincronización
 ├─ hooks/                   # consultas en vivo a la base local, sesión, media queries
 ├─ lib/                     # lógica pura y probada: dinero en céntimos, fechas, estadísticas, Excel, cuadre
-├─ config/                  # categorías por defecto y equivalencias con la app anterior
+├─ config/                  # libros (ledgers.js: gastos e ingresos), categorías por defecto y equivalencias con la app anterior
 ├─ components/              # layout (barra lateral, navegación inferior) y UI reutilizable
-└─ features/                # una carpeta por pantalla: home, add, compare, movements, reconcile, settings
+└─ features/                # una carpeta por pantalla: home, add, compare, movements, income, reconcile, settings
 android/                    # proyecto nativo (Capacitor): icono, pantalla de carga y widget
 supabase/migrations/        # esquema SQL con seguridad por filas (RLS)
 tests/                      # Vitest
@@ -60,7 +61,7 @@ Proyecto `mis-gastos` (plan gratuito, región París) ya creado y con el esquema
 
 Para crear la cuenta de tu hermano sin depender del correo de confirmación: *Authentication → Users → Add user → Create new user*, marca **Auto Confirm User**. Después él solo pulsa *Entrar* en la app. (Si prefieres que se registre desde la app, desactiva *Confirm email* en *Authentication → Sign In / Providers → Email*.)
 
-Para usar otro proyecto: ejecuta `supabase/migrations/0001_init.sql` en el *SQL Editor* y copia `.env.example` a `.env` con tu URL y clave. Para trabajar solo en local, deja las dos variables vacías.
+Para usar otro proyecto: ejecuta los archivos de `supabase/migrations/` en orden en el *SQL Editor* y copia `.env.example` a `.env` con tu URL y clave. Para trabajar solo en local, deja las dos variables vacías.
 
 ## App Android (Xiaomi 12T)
 

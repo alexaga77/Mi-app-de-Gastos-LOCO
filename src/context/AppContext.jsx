@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useBudgets, useCategoryTree, useExpenses, useProfiles, useShortcuts } from '../hooks/useData.js';
+import { useBudgets, useCategoryTree, useMovements, useProfiles, useShortcuts } from '../hooks/useData.js';
 import { getSyncState, startSync, subscribeSync } from '../sync/sync.js';
 import { ensureSeed } from '../db/seed.js';
 import { seedQuickExpenses } from '../db/quickSeed.js';
+import { seedIncomeCategories } from '../db/incomeSeed.js';
 import { updateWidget } from '../lib/native.js';
 import { widgetData } from '../lib/widgetData.js';
 
@@ -17,13 +18,16 @@ export function AppProvider({ children }) {
   const pid = active?.id;
 
   const tree = useCategoryTree(pid);
-  const expenses = useExpenses(pid);
+  const expenses = useMovements(pid);
   const budgets = useBudgets(pid);
   const shortcuts = useShortcuts(pid);
+  const incomes = useMovements(pid, 'incomes');
+  const incomeTree = useCategoryTree(pid, 'income_categories');
+  const incomeShortcuts = useShortcuts(pid, 'income_shortcuts');
 
   const [sync, setSync] = useState(getSyncState());
   const [toast, setToast] = useState(null);
-  const [sheet, setSheet] = useState(null); // { expense?, prefill? } hoja de añadir/editar
+  const [sheet, setSheet] = useState(null); // { kind, row?, prefill? } hoja de añadir/editar
   const [wrapped, setWrapped] = useState(false);
   const [birthday, setBirthday] = useState(false);
   const timer = useRef();
@@ -43,6 +47,8 @@ export function AppProvider({ children }) {
   const onlyProfile = profiles?.length === 1;
   const settled = sync.status !== 'syncing';
   useEffect(() => { if (pid && onlyProfile && settled && tree.ready) seedQuickExpenses(pid); }, [pid, onlyProfile, settled, tree.ready]);
+
+  useEffect(() => { if (pid && settled) seedIncomeCategories(pid); }, [pid, settled]);
 
   // Widget de Android: se refresca cada vez que cambian los gastos o el perfil
   const showProfile = (profiles?.length || 0) > 1;
@@ -69,14 +75,20 @@ export function AppProvider({ children }) {
     flashTimer.current = setTimeout(() => setFlashId(null), 2600);
   }, []);
 
+  // Gastos e ingresos con la misma forma, para las pantallas que sirven para los dos (useLedger)
+  const ledgers = {
+    expenses: { list: expenses || [], tree, shortcuts },
+    incomes: { list: incomes || [], tree: incomeTree, shortcuts: incomeShortcuts },
+  };
+
   const value = {
-    profiles: profiles || [], active, pid, tree, expenses: expenses || [], budgets, shortcuts, sync,
+    profiles: profiles || [], active, pid, tree, expenses: expenses || [], budgets, shortcuts, incomes: ledgers.incomes.list, ledgers, sync,
     loading: !profiles || !pid || expenses === null || !tree.ready,
     switchProfile: setActiveId,
     toast, notify, dismissToast: () => { clearTimeout(timer.current); setToast(null); }, flashId, flash,
     sheet,
-    openAdd: (prefill = {}) => setSheet({ prefill }),
-    openEdit: expense => setSheet({ expense }),
+    openAdd: (prefill = {}, kind = 'expenses') => setSheet({ kind, prefill }),
+    openEdit: (row, kind = 'expenses') => setSheet({ kind, row }),
     closeSheet: () => setSheet(null),
     wrapped, openWrapped: () => setWrapped(true), closeWrapped: () => setWrapped(false),
     birthday, openBirthday: () => setBirthday(true), closeBirthday: () => setBirthday(false),

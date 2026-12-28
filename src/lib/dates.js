@@ -24,6 +24,7 @@ export const ym = iso => iso.slice(0, 7);
 export const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
 export const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return toLocalISO(new Date(y, m - 1, d + n)); };
 export const prevMonth = ymStr => { const [y, m] = ymStr.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+export const nextMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 export const monthLabel = ymStr => `${MONTHS_FULL[Number(ymStr.slice(5, 7)) - 1]} ${ymStr.slice(0, 4)}`;
 export const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 export const monthIndex = iso => parseInt(iso.slice(5, 7), 10) - 1;

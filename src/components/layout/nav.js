@@ -2,8 +2,9 @@ export const VIEWS = [
   { id: 'home', label: 'Inicio', icon: 'home' },
   { id: 'compare', label: 'Comparar', icon: 'chart' },
   { id: 'movements', label: 'Gastos', icon: 'list' },
+  { id: 'income', label: 'Ingresos', icon: 'wallet' },
   { id: 'reconcile', label: 'Cuadre', icon: 'reconcile' },
   { id: 'settings', label: 'Ajustes', icon: 'settings' },
 ];
 
-export const TITLES = { home: 'Inicio', compare: 'Comparar', movements: 'Gastos', reconcile: 'Cuadre con el banco', settings: 'Ajustes', categories: 'Categorías' };
+export const TITLES = { home: 'Inicio', compare: 'Comparar', movements: 'Gastos', income: 'Ingresos', reconcile: 'Cuadre con el banco', settings: 'Ajustes', categories: 'Categorías' };

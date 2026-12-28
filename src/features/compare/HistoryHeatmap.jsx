@@ -1,25 +1,25 @@
 import { useMemo } from 'react';
-import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { heatmap } from '../../lib/stats.js';
 import { MONTHS_FULL, MONTHS_SHORT, todayLocal } from '../../lib/dates.js';
 import { eur } from '../../lib/money.js';
 import { heatColor } from './heat.js';
 
-// Todo el historial de un vistazo: meses en filas, años en columnas. Más oscuro = más gasto
+// Todo el historial de un vistazo: meses en filas, años en columnas. Más oscuro = más importe
 export default function HistoryHeatmap({ onPickMonth }) {
-  const { expenses } = useApp();
+  const { list, kind, many } = useLedger();
   const today = todayLocal();
-  const { years, grid, max, min } = useMemo(() => heatmap(expenses, today.slice(0, 7)), [expenses, today]);
+  const { years, grid, max, min } = useMemo(() => heatmap(list, today.slice(0, 7)), [list, today]);
   const cols = [...years].reverse();
   const future = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}` > today.slice(0, 7);
   const yearTotal = y => grid.get(y).reduce((s, v) => s + v, 0);
   const monthsWithData = y => grid.get(y).filter((v, m) => !future(y, m)).length || 1;
 
   return (
-    <section className="card overflow-hidden">
+    <section className={`card overflow-hidden ${kind === 'incomes' ? 'heat-income' : ''}`}>
       <div className="p-4 pb-2">
         <h3 className="text-sm font-bold">Historial completo</h3>
-        <p className="text-xs text-slate-500">Cada casilla es un mes. Toca una para compararla.</p>
+        <p className="text-xs text-slate-500">Tus {many}: cada casilla es un mes. Toca una para compararla.</p>
       </div>
       <div className="overflow-x-auto px-2 pb-3">
         <table className="w-full border-separate border-spacing-1 text-xs">
@@ -34,11 +34,11 @@ export default function HistoryHeatmap({ onPickMonth }) {
                   const v = grid.get(y)[m];
                   if (future(y, m)) return <td key={y} className="h-9 min-w-16 rounded-lg border border-dashed border-slate-200" />;
                   const isNow = `${y}-${String(m + 1).padStart(2, '0')}` === today.slice(0, 7);
-                  const { bg, fg } = isNow ? { bg: 'var(--color-surface)', fg: 'var(--color-brand-ink)' } : heatColor(v, max, min);
+                  const { bg, fg } = isNow ? { bg: 'var(--color-surface)', fg: kind === 'incomes' ? 'var(--color-income-ink)' : 'var(--color-brand-ink)' } : heatColor(v, max, min);
                   return (
                     <td key={y} className="p-0">
                       <button onClick={() => onPickMonth(`${y}-${String(m + 1).padStart(2, '0')}`)} title={`${MONTHS_FULL[m]} ${y}: ${eur(v)}${isNow ? ' (en curso)' : ''}`}
-                        className={`h-9 w-full min-w-16 rounded-lg px-1 font-semibold tabular-nums transition ring-1 ring-inset ring-black/5 hover:ring-2 hover:ring-slate-900/30 dark:ring-white/5 ${isNow ? 'border-2 border-dashed border-brand' : ''}`} style={{ backgroundColor: bg, color: fg }}>
+                        className={`h-9 w-full min-w-16 rounded-lg px-1 font-semibold tabular-nums transition ring-1 ring-inset ring-black/5 hover:ring-2 hover:ring-slate-900/30 dark:ring-white/5 ${isNow ? `border-2 border-dashed ${kind === 'incomes' ? 'border-income-ink' : 'border-brand'}` : ''}`} style={{ backgroundColor: bg, color: fg }}>
                         {v ? Math.round(v / 100).toLocaleString('es-ES') : '—'}
                       </button>
                     </td>

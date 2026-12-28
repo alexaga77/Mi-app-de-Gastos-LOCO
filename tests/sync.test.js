@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import Dexie from 'dexie';
 import { createFakeCloud } from './fakeSupabase.js';
 
 const cloud = createFakeCloud();
@@ -14,13 +15,16 @@ vi.stubGlobal('IDBKeyRange', IDBKeyRange);
 // Cada "dispositivo" tiene su propia base IndexedDB y sus propios módulos
 async function device(userId) {
   vi.resetModules();
-  globalThis.indexedDB = new IDBFactory();
+  // Dexie guarda indexedDB al importarse: hay que cambiárselo o todos los dispositivos compartirían la misma base
+  Dexie.dependencies.indexedDB = new IDBFactory();
+  Dexie.dependencies.IDBKeyRange = IDBKeyRange;
   currentClient = cloud.client(userId);
   const client = currentClient;
   const mods = {
     db: await import('../src/db/db.js'),
     m: await import('../src/db/mutations.js'),
     seed: await import('../src/db/seed.js'),
+    incomeSeed: await import('../src/db/incomeSeed.js'),
     sync: await import('../src/sync/sync.js'),
   };
   // syncNow lee el cliente del módulo simulado: lo fijamos antes de cada uso
@@ -90,5 +94,47 @@ describe('sincronización offline-first', () => {
     expect((await A.db.db.categories.get(cat.id)).name).toBe('Casa (A)');
     await B.run();
     expect((await B.db.db.categories.get(cat.id)).name).toBe('Casa (A)'); // gana la última escritura
+  });
+});
+
+describe('sincronización de ingresos', () => {
+  const OTHER = 'user-2';
+  let A, B, pid;
+
+  beforeAll(async () => {
+    A = await device(OTHER);
+    await A.seed.ensureSeed();
+    pid = (await A.live('profiles'))[0].id;
+    await A.incomeSeed.seedIncomeCategories(pid);
+    await A.incomeSeed.seedIncomeCategories(pid); // repetir no duplica
+  });
+
+  it('si la nube no tiene aún las tablas, los gastos sincronizan y los ingresos esperan', async () => {
+    ['incomes', 'income_categories', 'income_shortcuts'].forEach(t => cloud.missing.add(t));
+    const income = await A.m.save('incomes', { profile_id: pid, category_id: `${pid}-ic-0`, date: '2026-12-28', amount_cents: 150000, note: '', tags: [] });
+    const e = await A.m.save('expenses', { profile_id: pid, category_id: null, date: '2026-12-28', amount_cents: 500, note: '', tags: [] });
+    const s = await A.run();
+    expect(s.status).toBe('synced');
+    expect(s.pending).toBeGreaterThan(0);
+    expect(cloud.tables.get('expenses').has(e.id)).toBe(true);
+
+    cloud.missing.clear();
+    expect((await A.run()).pending).toBe(0);
+    expect(cloud.tables.get('incomes').get(income.id)).toMatchObject({ amount_cents: 150000 });
+  });
+
+  it('las categorías precargadas en otro dispositivo no pisan las que ya se editaron', async () => {
+    const id = `${pid}-ic-0`;
+    await A.m.save('income_categories', { ...(await A.db.db.income_categories.get(id)), name: 'Farmacia' });
+    await A.run();
+    B = await device(OTHER);
+    await B.db.db.profiles.put({ id: pid, name: 'Principal', deleted: false, updated_at: '' });
+    await B.db.setMeta('syncUser', OTHER); // dispositivo de antes, que se actualiza y precarga sin red
+    await B.incomeSeed.seedIncomeCategories(pid);
+    await B.run();
+    expect((await B.db.db.income_categories.get(id)).name).toBe('Farmacia');
+    expect(cloud.tables.get('income_categories').get(id).name).toBe('Farmacia');
+    expect(await B.live('incomes')).toHaveLength(1);
+    expect(await B.live('income_categories')).toHaveLength((await A.live('income_categories')).length);
   });
 });

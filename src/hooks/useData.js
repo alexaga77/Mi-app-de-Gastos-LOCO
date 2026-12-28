@@ -9,16 +9,17 @@ const byProfile = (table, pid) => (pid ? db[table].where('profile_id').equals(pi
 // Consultas en vivo: la interfaz se actualiza sola al cambiar la base local (también tras sincronizar)
 export const useProfiles = () => useLiveQuery(() => db.profiles.filter(alive).toArray(), [], null);
 export const useBudgets = pid => useLiveQuery(() => byProfile('budgets', pid), [pid], []);
-export const useShortcuts = pid => useLiveQuery(async () => (await byProfile('shortcuts', pid)).sort((a, b) => a.position - b.position), [pid], []);
+export const useShortcuts = (pid, table = 'shortcuts') => useLiveQuery(async () => (await byProfile(table, pid)).sort((a, b) => a.position - b.position), [pid, table], []);
 
-export function useExpenses(pid) {
+/** Gastos o ingresos del perfil, del más reciente al más antiguo */
+export function useMovements(pid, table = 'expenses') {
   return useLiveQuery(async () => {
-    const list = await byProfile('expenses', pid);
+    const list = await byProfile(table, pid);
     return list.sort((a, b) => b.date.localeCompare(a.date) || b.updated_at.localeCompare(a.updated_at));
-  }, [pid], null);
+  }, [pid, table], null);
 }
 
-export function useCategoryTree(pid) {
-  const rows = useLiveQuery(() => byProfile('categories', pid), [pid], null);
+export function useCategoryTree(pid, table = 'categories') {
+  const rows = useLiveQuery(() => byProfile(table, pid), [pid, table], null);
   return useMemo(() => buildTree(rows || []), [rows]);
 }

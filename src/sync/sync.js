@@ -1,7 +1,7 @@
 // Sincronización local ↔ Supabase.
 // 1) Sube la cola de cambios (outbox). 2) Baja lo cambiado en la nube desde el último cursor.
 // Se lanza al abrir la app, al recuperar conexión, al volver a la app y tras cada cambio.
-import { db, SYNC_TABLES, getMeta, setMeta } from '../db/db.js';
+import { db, INCOME_TABLES, SYNC_TABLES, getMeta, setMeta } from '../db/db.js';
 import { supabase } from './supabaseClient.js';
 
 let state = { status: supabase ? 'idle' : 'local', pending: 0, lastSync: null, error: null };
@@ -14,6 +14,10 @@ export function subscribeSync(fn) { listeners.add(fn); return () => listeners.de
 
 async function countPending() { set({ pending: await db.outbox.count() }); }
 
+// Si la nube aún no tiene las tablas de ingresos (migración 0003 sin aplicar), los gastos siguen
+// sincronizando y los ingresos esperan en la cola
+const notInCloud = (table, error) => INCOME_TABLES.includes(table) && ['PGRST205', '42P01'].includes(error.code);
+
 const toServer = ({ user_id, ...r }) => r;
 
 async function push() {
@@ -21,19 +25,29 @@ async function push() {
   if (!items.length) return;
   const maxSeq = items.at(-1).seq;
   for (const table of SYNC_TABLES) {
-    const ids = [...new Set(items.filter(i => i.table === table).map(i => i.id))];
-    if (!ids.length) continue;
-    const rows = (await db[table].bulkGet(ids)).filter(Boolean).map(toServer);
-    for (let i = 0; i < rows.length; i += 500) {
-      const { error } = await supabase.from(table).upsert(rows.slice(i, i + 500), { onConflict: 'id' });
-      if (error) throw new Error(`${table}: ${error.message}`);
-    }
+    const mine = items.filter(i => i.table === table);
+    if (!mine.length) continue;
+    // Lo precargado (seed) solo se crea si no existe: nunca pisa lo que ya se editó en otro dispositivo
+    const edited = new Set(mine.filter(i => !i.seed).map(i => i.id));
+    const seeded = new Set(mine.filter(i => i.seed && !edited.has(i.id)).map(i => i.id));
+    const missing = await upload(table, [...edited]) || await upload(table, [...seeded], true);
+    if (!missing) await db.outbox.where('seq').belowOrEqual(maxSeq).filter(i => i.table === table).delete();
   }
-  await db.outbox.where('seq').belowOrEqual(maxSeq).delete();
+}
+
+/** Sube filas en bloques. Devuelve true si la tabla todavía no existe en la nube */
+async function upload(table, ids, ignoreDuplicates = false) {
+  const rows = (await db[table].bulkGet(ids)).filter(Boolean).map(toServer);
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from(table).upsert(rows.slice(i, i + 500), { onConflict: 'id', ignoreDuplicates });
+    if (error && notInCloud(table, error)) return true;
+    if (error) throw new Error(`${table}: ${error.message}`);
+  }
+  return false;
 }
 
 async function pull() {
-  const pendingIds = new Set((await db.outbox.toArray()).map(i => `${i.table}:${i.id}`));
+  const pendingIds = new Set((await db.outbox.toArray()).filter(i => !i.seed).map(i => `${i.table}:${i.id}`));
   for (const table of SYNC_TABLES) {
     let cursor = await getMeta(`cursor:${table}`, { ts: '1970-01-01T00:00:00+00:00', id: '00000000-0000-0000-0000-000000000000' });
     for (;;) {
@@ -41,6 +55,7 @@ async function pull() {
       const { data, error } = await supabase.from(table).select('*')
         .or(`updated_at.gt."${cursor.ts}",and(updated_at.eq."${cursor.ts}",id.gt.${cursor.id})`)
         .order('updated_at').order('id').limit(1000);
+      if (error && notInCloud(table, error)) break;
       if (error) throw new Error(`${table}: ${error.message}`);
       if (!data.length) break;
       const rows = data.filter(r => !pendingIds.has(`${table}:${r.id}`)).map(r => { const { user_id, ...rest } = r; return rest; });
@@ -57,17 +72,17 @@ async function pull() {
 async function firstLogin(userId) {
   const prev = await getMeta('syncUser');
   if (prev === userId) return;
-  const localExpenses = await db.expenses.count();
+  const localRows = await db.expenses.count() + await db.incomes.count();
   const { data: cloud, error } = await supabase.from('profiles').select('id').limit(1);
   if (error) throw new Error(error.message);
-  if (prev || (localExpenses === 0 && cloud.length > 0)) {
-    // Otro usuario, o dispositivo sin gastos: se parte de lo que haya en la nube
+  if (prev || (localRows === 0 && cloud.length > 0)) {
+    // Otro usuario, o dispositivo sin gastos ni ingresos: se parte de lo que haya en la nube
     await db.transaction('rw', [...SYNC_TABLES.map(t => db[t]), db.outbox, db.meta], async () => {
       await Promise.all([...SYNC_TABLES.map(t => db[t].clear()), db.outbox.clear()]);
       await Promise.all(SYNC_TABLES.map(t => db.meta.delete(`cursor:${t}`)));
     });
   }
-  // Si había gastos locales sin dueño, ya están en la cola y se subirán
+  // Si había datos locales sin dueño, ya están en la cola y se subirán
   await setMeta('syncUser', userId);
 }
 

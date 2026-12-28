@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { LedgerProvider } from '../../context/LedgerContext.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import AccountPanel from './AccountPanel.jsx';
 import ProfilesPanel from './ProfilesPanel.jsx';
@@ -10,9 +11,8 @@ import AppearancePanel from './AppearancePanel.jsx';
 import { Panel } from './Panel.jsx';
 
 export default function SettingsView({ go, params = {} }) {
-  const { tree } = useApp();
+  const { tree, ledgers } = useApp();
   useEffect(() => { if (params.section) document.getElementById(params.section)?.scrollIntoView({ block: 'start' }); }, [params.section]);
-  const subs = tree.roots.reduce((s, r) => s + tree.subsOf(r.id).length, 0);
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -24,7 +24,7 @@ export default function SettingsView({ go, params = {} }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">Gestionar categorías</div>
-              <div className="text-xs text-slate-500">{tree.roots.length} principales · {subs} subcategorías</div>
+              <div className="text-xs text-slate-500">De gastos ({tree.roots.length}) y de ingresos ({ledgers.incomes.tree.roots.length})</div>
             </div>
             <Icon name="right" className="size-4 text-slate-400" />
           </button>
@@ -36,6 +36,7 @@ export default function SettingsView({ go, params = {} }) {
       </div>
       <div className="space-y-4">
         <ShortcutsPanel />
+        <LedgerProvider kind="incomes"><ShortcutsPanel /></LedgerProvider>
         <BudgetsPanel />
       </div>
     </div>

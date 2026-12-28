@@ -4,6 +4,7 @@ import AppShell from './components/layout/AppShell.jsx';
 import Toast from './components/ui/Toast.jsx';
 import HomeView from './features/home/HomeView.jsx';
 import CompareView from './features/compare/CompareView.jsx';
+import IncomeView from './features/income/IncomeView.jsx';
 import MovementsView from './features/movements/MovementsView.jsx';
 import ReconcileView from './features/reconcile/ReconcileView.jsx';
 import SettingsView from './features/settings/SettingsView.jsx';
@@ -22,7 +23,7 @@ const Wrapped = lazy(() => import('./features/wrapped/Wrapped.jsx'));
 const Birthday = lazy(() => import('./features/birthday/Birthday.jsx'));
 
 const VIEW_KEY = 'mg_view';
-const KNOWN = ['home', 'compare', 'movements', 'reconcile', 'settings', 'categories'];
+const KNOWN = ['home', 'compare', 'movements', 'income', 'reconcile', 'settings', 'categories'];
 
 export default function App() {
   const { loading, pid, openAdd, wrapped, openWrapped, closeWrapped, birthday, openBirthday, closeBirthday } = useApp();
@@ -69,10 +70,11 @@ export default function App() {
   const screens = {
     home: <HomeView key={key} go={go} />,
     compare: <CompareView key={key} params={params} />,
-    movements: <MovementsView key={key} />,
+    movements: <MovementsView key={key} go={go} />,
+    income: <IncomeView key={key} go={go} params={params} />,
     reconcile: <ReconcileView key={key} />,
     settings: <SettingsView key={key} go={go} params={params} />,
-    categories: <CategoryManager key={key} onBack={() => go('settings')} />,
+    categories: <CategoryManager key={key} initialKind={params.kind} onBack={() => go('settings')} />,
   };
 
   return (

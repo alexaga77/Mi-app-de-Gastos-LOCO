@@ -1,23 +1,22 @@
-import { SERIES } from './charts.jsx';
 import { Fragment, useState } from 'react';
-import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { eur } from '../../lib/money.js';
 import Delta from '../../components/ui/Delta.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 
 // Tabla A vs B por categoría; cada categoría se despliega en subcategorías
 export default function CompareTable({ rows, labelA, labelB, shortA = labelA }) {
-  const { tree } = useApp();
+  const { tree, many, chart, years } = useLedger();
   const [open, setOpen] = useState(() => new Set());
   const toggle = id => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-slate-500">No hay gastos en ninguno de los dos periodos.</p>;
+  if (!rows.length) return <p className="px-4 py-6 text-center text-sm text-slate-500">No hay {many} en ninguno de los dos periodos.</p>;
   return (
     <table className="w-full text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
       <thead>
         <tr className="text-left text-xs text-slate-500">
           <th className="px-4 py-2 font-semibold">Categoría</th>
-          <th className="px-2 py-2 text-right font-semibold"><Dot color={SERIES.a} /><span className="sm:hidden">{shortA}</span><span className="hidden sm:inline">{labelA}</span></th>
-          <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell"><Dot color={SERIES.b} />{labelB}</th>
+          <th className="px-2 py-2 text-right font-semibold"><Dot color={chart} /><span className="sm:hidden">{shortA}</span><span className="hidden sm:inline">{labelA}</span></th>
+          <th className="hidden px-2 py-2 text-right font-semibold sm:table-cell"><Dot color={years[0]} />{labelB}</th>
           <th className="px-4 py-2 text-right font-semibold">Cambio</th>
         </tr>
       </thead>

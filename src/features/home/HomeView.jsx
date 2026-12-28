@@ -1,23 +1,23 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { breakdown, cumulative, inMonth, monthSummary } from '../../lib/stats.js';
-import { monthLabel, MONTHS_LOWER, prevMonth, todayLocal, ym } from '../../lib/dates.js';
+import { monthLabel, MONTHS_LOWER, nextMonth, prevMonth, todayLocal, ym } from '../../lib/dates.js';
 import { eur } from '../../lib/money.js';
 import Stepper from '../../components/ui/Stepper.jsx';
-import Delta from '../../components/ui/Delta.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import ExpenseRow from '../../components/ExpenseRow.jsx';
+import BalanceCard from '../../components/BalanceCard.jsx';
+import CompareLine from '../../components/CompareLine.jsx';
 import CategoryBars from '../../components/CategoryBars.jsx';
 import { CumulativeChart, SERIES } from '../compare/charts.jsx';
 import WrappedBanner from '../wrapped/WrappedBanner.jsx';
 import BirthdayBanner from '../birthday/BirthdayBanner.jsx';
 import UpdateBanner from '../../components/UpdateBanner.jsx';
 
-const nextMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
 const monthName = m => MONTHS_LOWER[Number(m.slice(5, 7)) - 1];
 
 export default function HomeView({ go }) {
-  const { expenses, tree, budgets, openAdd } = useApp();
+  const { expenses, incomes, tree, budgets, openAdd } = useApp();
   const current = ym(todayLocal());
   const [month, setMonth] = useState(current);
 
@@ -68,6 +68,9 @@ export default function HomeView({ go }) {
         ]} />
       </section>
 
+      {/* Solo si apunta ingresos: quien solo lleva gastos ve el Inicio de siempre */}
+      {incomes.length > 0 && <BalanceCard month={month} onMore={() => go('compare', { scope: 'balance' })} className="lg:col-span-5" />}
+
       <section className="card overflow-hidden lg:col-span-3" aria-label="Por categoría">
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
           <h2 className="text-sm font-bold">Por categoría</h2>
@@ -85,18 +88,6 @@ export default function HomeView({ go }) {
           {expenses.slice(0, 6).map(e => <ExpenseRow key={e.id} e={e} showDate />)}
         </ul>
       </section>
-    </div>
-  );
-}
-
-function CompareLine({ label, value, now, hideDelta }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-      <dt className="min-w-0 truncate text-slate-600">{label}</dt>
-      <dd className="flex shrink-0 items-center gap-2">
-        <span className="font-semibold tabular-nums">{eur(value, 0)}</span>
-        {!hideDelta && value > 0 && <Delta now={now} before={value} />}
-      </dd>
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { save, remove } from '../../db/mutations.js';
 import Modal from '../../components/ui/Modal.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import Segmented from '../../components/ui/Segmented.jsx';
 import CategoryIcon from '../../components/ui/CategoryIcon.jsx';
 import Keypad, { pressKey } from './Keypad.jsx';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
@@ -11,16 +13,18 @@ import { haptic } from '../../lib/native.js';
 import { centsToInput, eur, keypadToCents } from '../../lib/money.js';
 import { cleanTag, noteSuggestions, popularTags } from '../../lib/tags.js';
 
-// Hoja para apuntar o editar un gasto: 1) categoría  2) importe, fecha, nota y etiquetas
+// Hoja para apuntar o editar un gasto o un ingreso: 1) categoría  2) importe, fecha, nota y etiquetas
 export default function ExpenseSheet() {
   const { sheet, closeSheet } = useApp();
   if (!sheet) return null;
-  return <SheetBody key={sheet.expense?.id || JSON.stringify(sheet.prefill)} sheet={sheet} onClose={closeSheet} />;
+  return <SheetBody key={`${sheet.kind}-${sheet.row?.id || JSON.stringify(sheet.prefill)}`} sheet={sheet} onClose={closeSheet} />;
 }
 
 function SheetBody({ sheet, onClose }) {
-  const { pid, tree, expenses, shortcuts, notify, flash } = useApp();
-  const editing = sheet.expense || null;
+  const { pid, notify, flash, openAdd } = useApp();
+  const L = useLedger(sheet.kind);
+  const { tree, list, shortcuts } = L;
+  const editing = sheet.row || null;
   const pre = editing || sheet.prefill || {};
   const coarse = useMediaQuery('(pointer: coarse)');
 
@@ -55,27 +59,27 @@ function SheetBody({ sheet, onClose }) {
   const submit = async e => {
     e?.preventDefault();
     if (!cents || !categoryId) return;
-    const row = await save('expenses', { ...(editing || {}), profile_id: pid, category_id: categoryId, date, amount_cents: cents, note: note.trim(), tags });
+    const row = await save(L.table, { ...(editing || {}), profile_id: pid, category_id: categoryId, date, amount_cents: cents, note: note.trim(), tags });
     onClose();
     haptic('success');
     flash(row.id);
     const detail = `${eur(cents)} · ${tree.labelOf(categoryId)} · ${when(date)}`;
-    if (editing) notify('Cambios guardados', { label: 'Deshacer', run: async () => { await save('expenses', editing); flash(editing.id); } }, { tone: 'success', detail });
-    else notify('Gasto guardado', { label: 'Deshacer', run: () => remove('expenses', row) }, { tone: 'success', detail });
+    if (editing) notify('Cambios guardados', { label: 'Deshacer', run: async () => { await save(L.table, editing); flash(editing.id); } }, { tone: 'success', detail });
+    else notify(`${L.One} guardado`, { label: 'Deshacer', run: () => remove(L.table, row) }, { tone: 'success', detail });
   };
 
   const del = async () => {
-    await remove('expenses', editing);
+    await remove(L.table, editing);
     onClose();
     haptic('delete');
-    notify('Gasto eliminado', { label: 'Deshacer', run: async () => { await save('expenses', { ...editing, deleted: false }); flash(editing.id); } },
+    notify(`${L.One} eliminado`, { label: 'Deshacer', run: async () => { await save(L.table, { ...editing, deleted: false }); flash(editing.id); } },
       { tone: 'delete', detail: `${eur(editing.amount_cents)} · ${editing.note || tree.labelOf(editing.category_id)} · ${when(editing.date)}` });
   };
 
   const saveShortcut = async () => {
     const name = note.trim() || tree.nameOf(categoryId);
-    await save('shortcuts', { profile_id: pid, name, category_id: categoryId, amount_cents: cents || null, note: note.trim(), tags, position: shortcuts.length });
-    notify(`Gasto rápido «${name}» creado`, null, { tone: 'success', detail: 'Saldrá arriba la próxima vez que apuntes' });
+    await save(L.quickTable, { profile_id: pid, name, category_id: categoryId, amount_cents: cents || null, note: note.trim(), tags, position: shortcuts.length });
+    notify(`${L.One} rápido «${name}» creado`, null, { tone: 'success', detail: 'Saldrá arriba la próxima vez que apuntes' });
   };
 
   // Enter guarda en escritorio
@@ -86,20 +90,24 @@ function SheetBody({ sheet, onClose }) {
     return () => document.removeEventListener('keydown', onKey);
   });
 
-  const title = editing ? 'Editar gasto' : 'Nuevo gasto';
+  const title = editing ? `Editar ${L.one}` : `Nuevo ${L.one}`;
 
   if (step === 'cat') {
     const open = parentId && tree.byId.get(parentId);
     return (
       <Modal open title={title} onClose={onClose} autoFocus={false}>
+        {!editing && !open && !sheet.prefill?.amount_cents && (
+          <Segmented className="mb-4" label="Qué apuntas" value={sheet.kind} onChange={kind => openAdd({}, kind)}
+            options={[{ value: 'expenses', label: 'Gasto' }, { value: 'incomes', label: 'Ingreso' }]} />
+        )}
         {cents > 0 && (
-          <div className="mb-4 rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink">
+          <div className={`mb-4 rounded-xl px-3 py-2 text-sm ${L.soft}`}>
             <b>{eur(cents)}</b> · {date.split('-').reverse().join('/')}{note && <> · <span className="break-all">{note}</span></>}
           </div>
         )}
         {!open && shortcuts.length > 0 && !editing && !sheet.prefill?.amount_cents && (
           <div className="mb-4">
-            <div className="label">Gastos rápidos</div>
+            <div className="label">{L.Many} rápidos</div>
             <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
               {shortcuts.map(s => (
                 <button key={s.id} onClick={() => applyShortcut(s)} className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3 text-sm font-semibold hover:bg-slate-50">
@@ -141,8 +149,8 @@ function SheetBody({ sheet, onClose }) {
   }
 
   const cat = tree.byId.get(categoryId);
-  const suggestions = noteSuggestions(expenses, categoryId).filter(n => n !== note);
-  const tagOptions = [...new Set([...tags, ...popularTags(expenses, 6), 'efectivo'])];
+  const suggestions = noteSuggestions(list, categoryId).filter(n => n !== note);
+  const tagOptions = [...new Set([...tags, ...popularTags(list, 6), ...L.defaultTags])];
   const today = todayLocal();
 
   return (
@@ -151,8 +159,8 @@ function SheetBody({ sheet, onClose }) {
         <div className="space-y-3">
           {coarse && !typing && <Keypad onKey={k => setAmount(v => pressKey(v, k))} />}
           <div className="flex gap-2">
-            {editing && <button type="button" className="btn-danger" onClick={del} aria-label="Eliminar gasto"><Icon name="trash" /></button>}
-            <button type="button" className="btn-primary flex-1 text-base" disabled={!cents} onClick={submit}>
+            {editing && <button type="button" className="btn-danger" onClick={del} aria-label={`Eliminar ${L.one}`}><Icon name="trash" /></button>}
+            <button type="button" className={`${L.btn} flex-1 text-base`} disabled={!cents} onClick={submit}>
               {editing ? 'Guardar cambios' : cents ? `Guardar ${eur(cents)}` : 'Escribe el importe'}
             </button>
           </div>
@@ -164,10 +172,10 @@ function SheetBody({ sheet, onClose }) {
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-2 text-left text-sm font-semibold hover:bg-slate-50">
             <CategoryIcon icon={tree.iconOf(categoryId)} color={tree.colorOf(categoryId)} size="sm" />
             <span className="min-w-0 flex-1 truncate">{tree.labelOf(categoryId)}</span>
-            <span className="pr-1 text-xs font-semibold text-brand-ink">Cambiar</span>
+            <span className={`pr-1 text-xs font-semibold ${L.ink}`}>Cambiar</span>
           </button>
           {!editing && (
-            <button type="button" className="icon-btn border border-slate-200" onClick={saveShortcut} disabled={!categoryId} title="Guardar como gasto rápido" aria-label="Guardar como gasto rápido">
+            <button type="button" className="icon-btn border border-slate-200" onClick={saveShortcut} disabled={!categoryId} title={`Guardar como ${L.one} rápido`} aria-label={`Guardar como ${L.one} rápido`}>
               <Icon name="star" />
             </button>
           )}
@@ -190,16 +198,16 @@ function SheetBody({ sheet, onClose }) {
 
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Fecha">
           {[[today, 'Hoy'], [addDays(today, -1), 'Ayer']].map(([d, l]) => (
-            <Chip key={l} on={date === d} onClick={() => setDate(d)}>{l}</Chip>
+            <Chip key={l} tone={L.on} on={date === d} onClick={() => setDate(d)}>{l}</Chip>
           ))}
-          <label className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${date !== today && date !== addDays(today, -1) ? 'border-brand bg-brand text-white' : 'border-slate-200 text-slate-600'}`}>
+          <label className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${date !== today && date !== addDays(today, -1) ? L.on : 'border-slate-200 text-slate-600'}`}>
             <Icon name="calendar" className="size-4" />
             <input type="date" value={date} max="2100-12-31" onChange={e => e.target.value && setDate(e.target.value)} className="w-[8.5rem] bg-transparent outline-none" aria-label="Elegir fecha" />
           </label>
         </div>
 
         <div>
-          <input className="field" placeholder="Nota (opcional): tienda, motivo…" value={note} onChange={e => setNote(e.target.value)}
+          <input className="field" placeholder={L.notePlaceholder} value={note} onChange={e => setNote(e.target.value)}
             onFocus={() => setTyping(true)} onBlur={() => setTimeout(() => setTyping(false), 150)} aria-label="Nota" />
           {suggestions.length > 0 && (
             <div className="no-scrollbar -mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5">
@@ -208,13 +216,13 @@ function SheetBody({ sheet, onClose }) {
           )}
         </div>
 
-        <TagPicker tags={tags} setTags={setTags} options={tagOptions} onTyping={setTyping} />
+        <TagPicker tags={tags} setTags={setTags} options={tagOptions} onTyping={setTyping} tone={L.on} />
       </form>
     </Modal>
   );
 }
 
-function TagPicker({ tags, setTags, options, onTyping }) {
+function TagPicker({ tags, setTags, options, onTyping, tone }) {
   const [draft, setDraft] = useState('');
   const toggle = t => setTags(tags.includes(t) ? tags.filter(x => x !== t) : [...tags, t]);
   const add = () => { const t = cleanTag(draft); if (t && !tags.includes(t)) setTags([...tags, t]); setDraft(''); };
@@ -222,7 +230,7 @@ function TagPicker({ tags, setTags, options, onTyping }) {
     <div>
       <div className="label flex items-center gap-1"><Icon name="tag" className="size-3.5" /> Etiquetas</div>
       <div className="flex flex-wrap gap-1.5">
-        {options.map(t => <Chip key={t} small on={tags.includes(t)} onClick={() => toggle(t)}>#{t}</Chip>)}
+        {options.map(t => <Chip key={t} small tone={tone} on={tags.includes(t)} onClick={() => toggle(t)}>#{t}</Chip>)}
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="+ nueva" aria-label="Nueva etiqueta"
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); e.stopPropagation(); add(); } }}
           onFocus={() => onTyping(true)} onBlur={() => { add(); setTimeout(() => onTyping(false), 150); }}
@@ -232,10 +240,10 @@ function TagPicker({ tags, setTags, options, onTyping }) {
   );
 }
 
-function Chip({ on, onClick, children, small }) {
+function Chip({ on, onClick, children, small, tone }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`shrink-0 rounded-full border font-semibold transition ${small ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3.5 text-sm'} ${on ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'}`}>
+      className={`shrink-0 rounded-full border font-semibold transition ${small ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3.5 text-sm'} ${on ? tone : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'}`}>
       {children}
     </button>
   );

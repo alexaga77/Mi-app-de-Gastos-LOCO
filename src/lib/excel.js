@@ -18,12 +18,23 @@ export function parseDate(raw) {
   return '';
 }
 
-/** Lee la primera hoja (o la llamada "Gastos") como filas de celdas */
-export async function readSheetRows(file) {
+/**
+ * Lee una hoja como filas de celdas. Sin `sheet`: la llamada "Gastos" o la primera.
+ * Con `sheet` ('gastos' | 'ingresos') no deja importar unos como si fueran los otros.
+ */
+export async function readSheetRows(file, sheet) {
   const XLSX = await loadXLSX();
   const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
-  const name = wb.SheetNames.find(n => norm(n) === 'gastos') || wb.SheetNames[0];
+  const name = pickSheet(wb.SheetNames, sheet);
   return XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '', raw: true });
+}
+
+export function pickSheet(names, sheet) {
+  const find = s => names.find(n => norm(n) === s);
+  const other = { gastos: 'ingresos', ingresos: 'gastos' }[sheet];
+  const own = find(sheet || 'gastos');
+  if (!own && other && find(other)) throw new Error(`Este Excel tiene ${other}, pero no una hoja de ${sheet}.`);
+  return own || names[0];
 }
 
 function findHeader(rows, test, maxRows = 40) {
@@ -117,24 +128,26 @@ export function parseBank(rows) {
   return { rows: list, income: parsed.length - charges.length, allPositive };
 }
 
-/** Exporta gastos con categoría y subcategoría separadas */
-export async function exportExcel(expenses, tree, fileName) {
+/** Exporta una hoja por libro ({ sheet, list, tree }), con categoría y subcategoría separadas */
+export async function exportExcel(sheets, fileName) {
   const XLSX = await loadXLSX();
-  const rows = [...expenses].sort((a, b) => b.date.localeCompare(a.date)).map(e => {
-    const c = tree.byId.get(e.category_id);
-    const parent = c?.parent_id ? tree.byId.get(c.parent_id) : c;
-    return {
-      Fecha: e.date,
-      'Categoría': parent?.name || '',
-      'Subcategoría': c?.parent_id ? c.name : '',
-      Importe: e.amount_cents / 100,
-      Nota: e.note || '',
-      Etiquetas: (e.tags || []).join(', '),
-    };
-  });
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [{ wch: 11 }, { wch: 20 }, { wch: 20 }, { wch: 10 }, { wch: 40 }, { wch: 20 }];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Gastos');
+  for (const { sheet, list, tree } of sheets) {
+    const rows = [...list].sort((a, b) => b.date.localeCompare(a.date)).map(e => {
+      const c = tree.byId.get(e.category_id);
+      const parent = c?.parent_id ? tree.byId.get(c.parent_id) : c;
+      return {
+        Fecha: e.date,
+        'Categoría': parent?.name || '',
+        'Subcategoría': c?.parent_id ? c.name : '',
+        Importe: e.amount_cents / 100,
+        Nota: e.note || '',
+        Etiquetas: (e.tags || []).join(', '),
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch: 11 }, { wch: 20 }, { wch: 20 }, { wch: 10 }, { wch: 40 }, { wch: 20 }];
+    XLSX.utils.book_append_sheet(wb, ws, sheet);
+  }
   XLSX.writeFile(wb, fileName);
 }

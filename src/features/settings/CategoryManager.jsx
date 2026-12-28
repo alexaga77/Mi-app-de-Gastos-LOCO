@@ -1,21 +1,36 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { LedgerProvider, useLedger } from '../../context/LedgerContext.jsx';
 import { addCategory, reorder } from '../../db/categoryOps.js';
+import Segmented from '../../components/ui/Segmented.jsx';
 import CategoryIcon from '../../components/ui/CategoryIcon.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import CategoryEditor from './CategoryEditor.jsx';
 
+export default function CategoryManager({ onBack, initialKind = 'expenses' }) {
+  const [kind, setKind] = useState(initialKind);
+  return (
+    <div className="space-y-3">
+      <Segmented value={kind} onChange={setKind} label="Categorías de" className="lg:max-w-xs"
+        options={[{ value: 'expenses', label: 'De gastos' }, { value: 'incomes', label: 'De ingresos' }]} />
+      <LedgerProvider kind={kind} key={kind}><CategoryTree onBack={onBack} /></LedgerProvider>
+    </div>
+  );
+}
+
 // Árbol de categorías: desplegar, añadir subcategorías en línea, ordenar y editar
-export default function CategoryManager({ onBack }) {
-  const { tree, expenses, pid, notify } = useApp();
+function CategoryTree({ onBack }) {
+  const { pid, notify } = useApp();
+  const L = useLedger();
+  const { tree, list, many } = L;
   const [open, setOpen] = useState(() => new Set());
   const [sorting, setSorting] = useState(false);
   const [editing, setEditing] = useState(null); // { id } o { parentId } para crear
   const counts = useMemo(() => {
     const m = new Map();
-    for (const e of expenses) m.set(e.category_id, (m.get(e.category_id) || 0) + 1);
+    for (const e of list) m.set(e.category_id, (m.get(e.category_id) || 0) + 1);
     return m;
-  }, [expenses]);
+  }, [list]);
 
   const toggle = id => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const roots = tree.roots.filter(r => !r.archived);
@@ -44,12 +59,12 @@ export default function CategoryManager({ onBack }) {
                   <CategoryIcon icon={r.icon} color={r.color} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{r.name}</div>
-                    <div className="text-xs text-slate-500">{subs.length} subcategorías · {totalOf(r)} gastos</div>
+                    <div className="text-xs text-slate-500">{subs.length} subcategorías · {totalOf(r)} {many}</div>
                   </div>
                   <Icon name="chevron" className={`size-4 shrink-0 text-slate-400 transition ${expanded ? 'rotate-180' : ''}`} />
                 </button>
                 {sorting ? (
-                  <SortButtons onUp={() => reorder(roots, r, -1)} onDown={() => reorder(roots, r, 1)} first={i === 0} last={i === roots.length - 1} />
+                  <SortButtons onUp={() => reorder(roots, r, -1, L)} onDown={() => reorder(roots, r, 1, L)} first={i === 0} last={i === roots.length - 1} />
                 ) : (
                   <button className="icon-btn" onClick={() => setEditing({ id: r.id })} aria-label={`Editar ${r.name}`}><Icon name="edit" className="size-4" /></button>
                 )}
@@ -61,13 +76,13 @@ export default function CategoryManager({ onBack }) {
                       <span className={`min-w-0 flex-1 truncate py-2 text-sm ${s.archived ? 'text-slate-400 line-through' : ''}`}>{s.name}</span>
                       <span className="text-xs tabular-nums text-slate-500">{counts.get(s.id) || 0}</span>
                       {sorting ? (
-                        <SortButtons onUp={() => reorder(subs, s, -1)} onDown={() => reorder(subs, s, 1)} first={j === 0} last={j === subs.length - 1} />
+                        <SortButtons onUp={() => reorder(subs, s, -1, L)} onDown={() => reorder(subs, s, 1, L)} first={j === 0} last={j === subs.length - 1} />
                       ) : (
                         <button className="icon-btn size-9" onClick={() => setEditing({ id: s.id })} aria-label={`Editar ${s.name}`}><Icon name="edit" className="size-4" /></button>
                       )}
                     </li>
                   ))}
-                  <li><InlineAdd onAdd={async name => { await addCategory(tree, pid, { name, parentId: r.id }); notify(`Subcategoría «${name}» añadida`); }} /></li>
+                  <li><InlineAdd onAdd={async name => { await addCategory(tree, pid, { name, parentId: r.id }, L); notify(`Subcategoría «${name}» añadida`); }} /></li>
                 </ul>
               )}
             </li>
@@ -82,7 +97,7 @@ export default function CategoryManager({ onBack }) {
             {archived.map(r => (
               <li key={r.id} className="flex items-center gap-3 px-4 py-2">
                 <CategoryIcon icon={r.icon} color={r.color} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm">{r.name} <span className="text-xs text-slate-500">· {totalOf(r)} gastos</span></span>
+                <span className="min-w-0 flex-1 truncate text-sm">{r.name} <span className="text-xs text-slate-500">· {totalOf(r)} {many}</span></span>
                 <button className="icon-btn size-9" onClick={() => setEditing({ id: r.id })} aria-label={`Editar ${r.name}`}><Icon name="edit" className="size-4" /></button>
               </li>
             ))}

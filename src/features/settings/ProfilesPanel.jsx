@@ -9,7 +9,7 @@ import Icon from '../../components/ui/Icon.jsx';
 import { Avatar } from '../../components/layout/ProfileSwitcher.jsx';
 import { Panel } from './Panel.jsx';
 
-// Perfiles dentro de la misma cuenta (p. ej. él y otra persona): cada uno con sus gastos y categorías
+// Perfiles dentro de la misma cuenta (p. ej. él y otra persona): cada uno con sus gastos, ingresos y categorías
 export default function ProfilesPanel() {
   const { profiles, active, switchProfile, notify } = useApp();
   const [edit, setEdit] = useState(null);
@@ -41,7 +41,7 @@ export default function ProfilesPanel() {
       </ul>
       {edit && <ProfileForm profile={edit} onClose={() => setEdit(null)} onCreated={p => { switchProfile(p.id); notify(`Perfil «${p.name}» creado con las categorías básicas`); }} />}
       <Confirm open={!!del} danger title="Borrar perfil" confirmLabel="Borrar perfil" onClose={() => setDel(null)} onConfirm={() => deleteProfile(del)}
-        text={`Se borrarán «${del?.name}» y todos sus gastos, categorías y gastos rápidos, también de la nube. No se puede deshacer.`} />
+        text={`Se borrarán «${del?.name}» y todos sus gastos, ingresos y categorías, también de la nube. No se puede deshacer.`} />
     </Panel>
   );
 }

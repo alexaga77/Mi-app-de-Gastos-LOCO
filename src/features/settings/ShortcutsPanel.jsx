@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { remove, save } from '../../db/mutations.js';
 import { centsToInput, eur, keypadToCents } from '../../lib/money.js';
 import Modal from '../../components/ui/Modal.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import { Panel } from './Panel.jsx';
 
-// Gastos rápidos: lo que repite a menudo (gasolina, gym…). Salen arriba al apuntar. Nada se apunta solo
+// Gastos (o ingresos) rápidos: lo que repite a menudo (gasolina, gym…). Salen arriba al apuntar. Nada se apunta solo
 export default function ShortcutsPanel() {
-  const { shortcuts, tree } = useApp();
+  const { shortcuts, tree, quickTable, kind, one, Many } = useLedger();
   const [editing, setEditing] = useState(null); // {} = nuevo, fila = editar
 
   const move = async (i, dir) => {
     const list = [...shortcuts];
     [list[i], list[i + dir]] = [list[i + dir], list[i]];
-    await save('shortcuts', list.map((s, k) => ({ ...s, position: k })));
+    await save(quickTable, list.map((s, k) => ({ ...s, position: k })));
   };
 
   const add = (
@@ -24,9 +25,9 @@ export default function ShortcutsPanel() {
   );
 
   return (
-    <Panel id="shortcuts" icon="star" title="Gastos rápidos" action={add}>
+    <Panel id={quickTable} icon="star" title={`${Many} rápidos`} action={add}>
       {!shortcuts.length ? (
-        <p className="text-sm text-slate-600">Lo que apuntas a menudo (gasolina, gym, peluquería…) con su importe. Saldrán arriba al apuntar, para hacerlo con dos toques. También puedes crearlos con la <b>★</b> al apuntar un gasto.</p>
+        <p className="text-sm text-slate-600">{kind === 'incomes' ? 'Lo que cobras a menudo (nómina, guardias…)' : 'Lo que apuntas a menudo (gasolina, gym, peluquería…)'} con su importe. Saldrán arriba al apuntar, para hacerlo con dos toques. También puedes crearlos con la <b>★</b> al apuntar un {one}.</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {shortcuts.map((s, i) => (
@@ -49,9 +50,10 @@ export default function ShortcutsPanel() {
   );
 }
 
-// Crear o editar un gasto rápido
+// Crear o editar un acceso rápido
 function QuickEditor({ row, onClose }) {
-  const { pid, tree, shortcuts, notify } = useApp();
+  const { pid, notify } = useApp();
+  const { tree, shortcuts, quickTable, quickPlaceholder, one, One, btn } = useLedger();
   const isNew = !row.id;
   const [name, setName] = useState(row.name || '');
   const [categoryId, setCategoryId] = useState(row.category_id || '');
@@ -63,32 +65,32 @@ function QuickEditor({ row, onClose }) {
     e?.preventDefault();
     if (!valid) return;
     const cents = keypadToCents(amount);
-    await save('shortcuts', {
+    await save(quickTable, {
       ...row, profile_id: pid, name: name.trim(), category_id: categoryId,
       amount_cents: cents || null, note: note.trim(), tags: row.tags || [],
       position: isNew ? shortcuts.length : row.position,
     });
-    notify(isNew ? `Gasto rápido «${name.trim()}» creado` : 'Gasto rápido guardado');
+    notify(isNew ? `${One} rápido «${name.trim()}» creado` : `${One} rápido guardado`);
     onClose();
   };
 
   const del = async () => {
-    await remove('shortcuts', row);
+    await remove(quickTable, row);
     onClose();
-    notify(`«${row.name}» borrado`, { label: 'Deshacer', run: () => save('shortcuts', { ...row, deleted: false }) });
+    notify(`«${row.name}» borrado`, { label: 'Deshacer', run: () => save(quickTable, { ...row, deleted: false }) });
   };
 
   return (
-    <Modal open title={isNew ? 'Nuevo gasto rápido' : 'Editar gasto rápido'} onClose={onClose}
+    <Modal open title={isNew ? `Nuevo ${one} rápido` : `Editar ${one} rápido`} onClose={onClose}
       footer={
         <div className="flex gap-2">
-          {!isNew && <button className="btn-ghost text-rose-700" onClick={del} aria-label="Borrar gasto rápido"><Icon name="trash" className="size-4" /></button>}
-          <button className="btn-primary flex-1" onClick={submit} disabled={!valid}>{isNew ? 'Crear' : 'Guardar'}</button>
+          {!isNew && <button className="btn-ghost text-rose-700" onClick={del} aria-label={`Borrar ${one} rápido`}><Icon name="trash" className="size-4" /></button>}
+          <button className={`${btn} flex-1`} onClick={submit} disabled={!valid}>{isNew ? 'Crear' : 'Guardar'}</button>
         </div>
       }>
       <form onSubmit={submit} className="space-y-4">
         <label className="block"><span className="label">Nombre</span>
-          <input className="field" value={name} onChange={e => setName(e.target.value)} maxLength={30} placeholder="Ej.: Gasolina" />
+          <input className="field" value={name} onChange={e => setName(e.target.value)} maxLength={30} placeholder={quickPlaceholder} />
         </label>
         <label className="block"><span className="label">Categoría</span>
           <select className="field" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
@@ -108,7 +110,7 @@ function QuickEditor({ row, onClose }) {
           </div>
         </label>
         <label className="block"><span className="label">Nota (opcional)</span>
-          <input className="field" value={note} onChange={e => setNote(e.target.value)} maxLength={60} placeholder="Ej.: Digi" />
+          <input className="field" value={note} onChange={e => setNote(e.target.value)} maxLength={60} />
         </label>
       </form>
     </Modal>

@@ -47,7 +47,7 @@ const base = (ink, legend = true) => ({
 const euros = arr => arr.map(v => (v == null ? null : v / 100));
 
 /** Gasto acumulado por día: una línea por periodo */
-export function CumulativeChart({ series, height = 'h-56' }) {
+export function CumulativeChart({ series, height = 'h-56', label = 'Gasto acumulado por día' }) {
   const ink = useInk();
   const days = Math.max(...series.map(s => s.data.length));
   const data = {
@@ -62,11 +62,30 @@ export function CumulativeChart({ series, height = 'h-56' }) {
   };
   const options = base(ink, series.length > 1);
   options.plugins.tooltip.callbacks.title = items => `Día ${items[0].label}`;
-  return <div className={height}><Line data={data} options={options} aria-label="Gasto acumulado por día" role="img" /></div>;
+  return <div className={height}><Line data={data} options={options} aria-label={label} role="img" /></div>;
+}
+
+/** Varias líneas (p. ej. años). La primera es la principal: más gruesa, con relleno y por encima */
+export function LinesChart({ labels, series, height = 'h-64', onPick, label }) {
+  const ink = useInk();
+  const data = {
+    labels,
+    datasets: series.map((s, i) => {
+      const c = solid(s.color);
+      return {
+        label: s.label, data: euros(s.data), order: i, borderColor: c, pointBackgroundColor: c,
+        backgroundColor: i === 0 ? `${c}${ink.theme === 'dark' ? '2e' : '1a'}` : 'transparent', fill: i === 0 ? 'origin' : false,
+        borderWidth: i === 0 ? 3 : 2, pointRadius: i === 0 ? 3 : 0, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: ink.ring, tension: 0.25,
+      };
+    }),
+  };
+  const options = base(ink, series.length > 1);
+  if (onPick) options.onClick = (_, els) => els[0] && onPick(els[0].index);
+  return <div className={height}><Line data={data} options={options} aria-label={label} role="img" /></div>;
 }
 
 /** Barras agrupadas (p. ej. meses de dos años) */
-export function BarsChart({ labels, series, height = 'h-64', onPick }) {
+export function BarsChart({ labels, series, height = 'h-64', onPick, label = 'Gasto por mes' }) {
   const ink = useInk();
   const data = {
     labels,
@@ -77,5 +96,5 @@ export function BarsChart({ labels, series, height = 'h-64', onPick }) {
   };
   const options = base(ink, series.length > 1);
   if (onPick) options.onClick = (_, els) => els[0] && onPick(els[0].index);
-  return <div className={height}><Bar data={data} options={options} aria-label="Gasto por mes" role="img" /></div>;
+  return <div className={height}><Bar data={data} options={options} aria-label={label} role="img" /></div>;
 }

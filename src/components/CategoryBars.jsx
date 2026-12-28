@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { useApp } from '../context/AppContext.jsx';
+import { useLedger } from '../context/LedgerContext.jsx';
 import { eur } from '../lib/money.js';
 import CategoryIcon from './ui/CategoryIcon.jsx';
 import Icon from './ui/Icon.jsx';
 
-// Gasto por categoría con su barra; toca para ver subcategorías. Si hay presupuesto, la barra lo mide (sin avisos)
+// Gasto (o ingreso) por categoría con su barra; toca para ver subcategorías. Si hay presupuesto, la barra lo mide (sin avisos)
 export default function CategoryBars({ rows, total, budgets = [] }) {
-  const { tree } = useApp();
+  const { tree } = useLedger();
   const [open, setOpen] = useState(null);
   const max = Math.max(1, ...rows.map(r => r.cents));
   return (

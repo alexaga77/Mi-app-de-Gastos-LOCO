@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext.jsx';
+import { useLedger } from '../../context/LedgerContext.jsx';
 import { breakdown, categorySeries, monthRange, monthTotals, total, yearsOf } from '../../lib/stats.js';
 import { MONTHS_SHORT, todayLocal, ym } from '../../lib/dates.js';
 import { eur } from '../../lib/money.js';
@@ -8,16 +8,16 @@ import { BarsChart } from './charts.jsx';
 
 // Evolución de una categoría (o subcategoría) a lo largo de todo el historial
 export default function CategoryHistory() {
-  const { expenses, tree } = useApp();
-  const [catId, setCatId] = useState(() => breakdown(expenses, tree)[0]?.id || tree.roots[0]?.id);
+  const { list: all, tree, Many } = useLedger();
+  const [catId, setCatId] = useState(() => breakdown(all, tree)[0]?.id || tree.roots[0]?.id);
   const cat = tree.byId.get(catId);
-  const list = useMemo(() => (catId ? categorySeries(expenses, tree, catId) : []), [expenses, tree, catId]);
+  const list = useMemo(() => (catId ? categorySeries(all, tree, catId) : []), [all, tree, catId]);
 
   const current = ym(todayLocal());
-  const months = useMemo(() => monthRange(expenses, current).slice(-24), [expenses, current]);
+  const months = useMemo(() => monthRange(all, current).slice(-24), [all, current]);
   const totals = useMemo(() => monthTotals(list), [list]);
-  const years = useMemo(() => yearsOf(expenses), [expenses]);
-  const allMonths = monthRange(expenses, current).length || 1;
+  const years = useMemo(() => yearsOf(all), [all]);
+  const allMonths = monthRange(all, current).length || 1;
   const subs = useMemo(() => (cat && !cat.parent_id ? breakdown(list, tree)[0]?.subs || [] : []), [list, tree, cat]);
   const t = total(list);
   const color = tree.colorOf(catId);
@@ -37,13 +37,13 @@ export default function CategoryHistory() {
       <div className="grid grid-cols-3 gap-3">
         <Mini label="Total historial" value={eur(t, 0)} />
         <Mini label="Media al mes" value={eur(Math.round(t / allMonths), 0)} />
-        <Mini label="Gastos" value={list.length.toLocaleString('es-ES')} />
+        <Mini label={Many} value={list.length.toLocaleString('es-ES')} />
       </div>
 
       <section className="card p-4">
         <h3 className="text-sm font-bold">Últimos 24 meses</h3>
         <p className="mb-2 text-xs text-slate-500">{tree.labelOf(catId)}</p>
-        <BarsChart height="h-56" labels={months.map(m => `${MONTHS_SHORT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`)}
+        <BarsChart height="h-56" label={`${Many} por mes`} labels={months.map(m => `${MONTHS_SHORT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`)}
           series={[{ label: tree.nameOf(catId), data: months.map(m => totals.get(m) || 0), color }]} />
       </section>
 
