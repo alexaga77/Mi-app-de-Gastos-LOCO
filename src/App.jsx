@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from './context/AppContext.jsx';
 import AppShell from './components/layout/AppShell.jsx';
 import Toast from './components/ui/Toast.jsx';
+import LazyOverlay from './components/ui/LazyOverlay.jsx';
 import HomeView from './features/home/HomeView.jsx';
 import AnalysisView from './features/analysis/AnalysisView.jsx';
 import IncomeView from './features/income/IncomeView.jsx';
@@ -20,14 +21,14 @@ import { onBackButton } from './lib/layers.js';
 import { markReady, updateCheck } from './lib/updates.js';
 
 // El Wrapped (con Motion) se carga aparte para no pesar en el arranque
-const Wrapped = lazy(() => import('./features/wrapped/Wrapped.jsx'));
-const Birthday = lazy(() => import('./features/birthday/Birthday.jsx'));
+const loadWrapped = () => import('./features/wrapped/Wrapped.jsx');
+const loadBirthday = () => import('./features/birthday/Birthday.jsx');
 
 const VIEW_KEY = 'mg_view';
 const KNOWN = ['home', 'compare', 'movements', 'income', 'reconcile', 'settings', 'categories'];
 
 export default function App() {
-  const { loading, pid, openAdd, wrapped, openWrapped, closeWrapped, birthday, openBirthday, closeBirthday } = useApp();
+  const { loading, pid, openAdd, wrapped, openWrapped, closeWrapped, birthday, openBirthday, closeBirthday, notify } = useApp();
   const [route, setRoute] = useState(() => {
     const v = localStorage.getItem(VIEW_KEY);
     return { view: KNOWN.includes(v) ? v : 'home', params: {}, n: 0 };
@@ -73,6 +74,9 @@ export default function App() {
     return () => { document.removeEventListener('visibilitychange', check); clearInterval(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sin marcarla como vista: podrá abrirse otra vez
+  const failed = close => { close(); notify('No se ha podido abrir. Inténtalo de nuevo en un momento'); };
+
   if (loading) return <Splash />;
 
   const { view, params, n } = route;
@@ -92,16 +96,8 @@ export default function App() {
       <DrillProvider><AppShell view={view} go={go}><div key={key + view} className="view-in">{screens[view]}</div></AppShell></DrillProvider>
       <ExpenseSheet />
       <Toast />
-      {wrapped && (
-        <Suspense fallback={null}>
-          <Wrapped onClose={() => { markSeen(); closeWrapped(); }} />
-        </Suspense>
-      )}
-      {birthday && (
-        <Suspense fallback={null}>
-          <Birthday onClose={() => { bday.markSeen(); closeBirthday(); }} />
-        </Suspense>
-      )}
+      {wrapped && <LazyOverlay load={loadWrapped} onFail={() => failed(closeWrapped)} onClose={() => { markSeen(); closeWrapped(); }} />}
+      {birthday && <LazyOverlay load={loadBirthday} onFail={() => failed(closeBirthday)} onClose={() => { bday.markSeen(); closeBirthday(); }} />}
     </>
   );
 }

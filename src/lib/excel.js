@@ -1,9 +1,10 @@
 // Lectura y exportación de Excel. SheetJS se carga solo cuando hace falta (pesa ~400 KB)
+import { loadChunk } from './loadChunk.js';
 import { toLocalISO } from './dates.js';
 import { parseCents } from './money.js';
 import { norm } from './text.js';
 
-const loadXLSX = () => import('xlsx');
+const loadXLSX = () => loadChunk(() => import('xlsx'));
 
 /** Fecha de celda (Date, "2026-12-07", "07/12/2026", "7-12-26", nº de serie Excel) → "YYYY-MM-DD" o "" */
 export function parseDate(raw) {

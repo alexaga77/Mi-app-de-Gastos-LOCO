@@ -22,7 +22,10 @@ const bundleId = `${pkg.version}-${stamp}`;
 rmSync(at('site'), { recursive: true, force: true });
 run('npx vite build');
 cpSync(at('dist'), at('site/app'), { recursive: true });
+// Sin esto, Cloudflare Pages responde con la landing (200) a un archivo que no existe, y el navegador la guarda como si fuera la app
+writeFileSync(at('site/app/assets/404.html'), '<!doctype html><title>404</title>No existe\n');
 run('npx vite build --config landing/vite.config.js');
+writeFileSync(at('site/assets/404.html'), '<!doctype html><title>404</title>No existe\n');
 
 // Paquete de actualización: el contenido de dist/ en un zip (index.html en la raíz)
 const files = {};
