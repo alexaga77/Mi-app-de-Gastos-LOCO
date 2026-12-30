@@ -29,6 +29,7 @@ export async function markReady() {
   // Con un APK nuevo, Capacitor vuelve a la web del APK: entonces no hay versión descargada en uso
   const { path } = await WebView.getServerBasePath();
   if (reverted || !String(path || '').includes('bundles/')) localStorage.removeItem(K.current);
+  else await WebView.persistServerBasePath(); // por si la recarga cortó el guardado al estrenarla
   cleanOldBundles(localStorage.getItem(K.current)).catch(() => {});
 }
 
