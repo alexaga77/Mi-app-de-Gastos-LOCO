@@ -44,7 +44,7 @@ export function Rise({ children, delay = 0, className = '', y = 40 }) {
 /** Pegatina inclinada estilo logo */
 export function Sticker({ children, className = '', delay = 0.8, rotate = -8 }) {
   return (
-    <motion.div className={`inline-block px-4 py-2 text-sm font-black uppercase italic ${className}`} style={{ clipPath: CHAMFER }}
+    <motion.div className={`inline-block px-4 py-2 text-sm font-display font-black uppercase italic ${className}`} style={{ clipPath: CHAMFER }}
       initial={{ scale: 0, rotate: rotate - 30 }} animate={{ scale: 1, rotate }} transition={{ delay, type: 'spring', stiffness: 260, damping: 14 }}>
       {children}
     </motion.div>

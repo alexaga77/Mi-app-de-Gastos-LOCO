@@ -4,7 +4,7 @@ import { paintSystemBars } from '../lib/native.js';
 // Tema: 'system' | 'light' | 'dark'. El atributo data-theme se pone ANTES de re-renderizar,
 // así las gráficas leen ya los colores nuevos de las variables CSS.
 const KEY = 'mg_theme';
-const CHROME = { light: '#1c1b1a', dark: '#0e0e0e' };
+const CHROME = { light: '#1c1b1a', dark: '#0c0b0b' };
 const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
 
 const readPref = () => localStorage.getItem(KEY) || 'system';

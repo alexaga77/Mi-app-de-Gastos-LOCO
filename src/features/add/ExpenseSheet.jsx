@@ -12,6 +12,7 @@ import { addDays, todayLocal } from '../../lib/dates.js';
 import { haptic } from '../../lib/native.js';
 import { centsToInput, eur, keypadToCents } from '../../lib/money.js';
 import { cleanTag, noteSuggestions, popularTags } from '../../lib/tags.js';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Hoja para apuntar o editar un gasto o un ingreso: 1) categoría  2) importe, fecha, nota y etiquetas
 export default function ExpenseSheet() {
@@ -110,8 +111,8 @@ function SheetBody({ sheet, onClose }) {
             <div className="label">{L.Many} rápidos</div>
             <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
               {shortcuts.map(s => (
-                <button key={s.id} onClick={() => applyShortcut(s)} className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3 text-sm font-semibold hover:bg-slate-50">
-                  <span aria-hidden="true">{tree.iconOf(s.category_id)}</span>{s.name}
+                <button key={s.id} onClick={() => applyShortcut(s)} className="flex min-h-10 shrink-0 items-center gap-1.5 cut border [--cut:9px] border-slate-200 bg-surface px-3 text-sm font-semibold hover:bg-slate-50">
+                  <Glyph icon={tree.iconOf(s.category_id)} color={tree.colorOf(s.category_id)} />{s.name}
                   {s.amount_cents ? <span className="font-normal text-slate-500">{eur(s.amount_cents)}</span> : null}
                 </button>
               ))}
@@ -182,7 +183,7 @@ function SheetBody({ sheet, onClose }) {
         </div>
 
         {coarse ? (
-          <div className="py-1 text-center text-4xl font-extrabold tabular-nums tracking-tight" aria-live="polite">
+          <div className="py-1 text-center num text-4xl " aria-live="polite">
             {amount || '0'}<span className="ml-1 text-2xl text-slate-400">€</span>
           </div>
         ) : (
@@ -200,7 +201,7 @@ function SheetBody({ sheet, onClose }) {
           {[[today, 'Hoy'], [addDays(today, -1), 'Ayer']].map(([d, l]) => (
             <Chip key={l} tone={L.on} on={date === d} onClick={() => setDate(d)}>{l}</Chip>
           ))}
-          <label className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${date !== today && date !== addDays(today, -1) ? L.on : 'border-slate-200 text-slate-600'}`}>
+          <label className={`flex min-h-9 items-center gap-1.5 cut border [--cut:9px] px-3 text-sm font-semibold ${date !== today && date !== addDays(today, -1) ? `${L.on} [color-scheme:dark] dark:[color-scheme:light]` : 'border-slate-200 text-slate-600'}`}>
             <Icon name="calendar" className="size-4" />
             <input type="date" value={date} max="2100-12-31" onChange={e => e.target.value && setDate(e.target.value)} className="w-[8.5rem] bg-transparent outline-none" aria-label="Elegir fecha" />
           </label>
@@ -234,7 +235,7 @@ function TagPicker({ tags, setTags, options, onTyping, tone }) {
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="+ nueva" aria-label="Nueva etiqueta"
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); e.stopPropagation(); add(); } }}
           onFocus={() => onTyping(true)} onBlur={() => { add(); setTimeout(() => onTyping(false), 150); }}
-          className="min-h-8 w-24 rounded-full border border-dashed border-slate-300 px-3 text-xs outline-none focus:border-brand" />
+          className="min-h-8 w-24 cut border [--cut:9px] border-dashed border-slate-300 px-3 text-xs outline-none focus:border-brand" />
       </div>
     </div>
   );
@@ -243,7 +244,7 @@ function TagPicker({ tags, setTags, options, onTyping, tone }) {
 function Chip({ on, onClick, children, small, tone }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`shrink-0 rounded-full border font-semibold transition ${small ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3.5 text-sm'} ${on ? tone : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'}`}>
+      className={`shrink-0 cut border [--cut:9px] font-semibold transition ${small ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3.5 text-sm'} ${on ? tone : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'}`}>
       {children}
     </button>
   );

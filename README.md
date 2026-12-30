@@ -23,6 +23,14 @@ App personal para apuntar gastos e ingresos a mano y compararlos: mes contra mes
 - **Apariencia**: modo claro, oscuro (negro tiza y rojo) o el del sistema, en Ajustes.
 - **Widget de Android**: gasto del mes en curso, comparación con el mes anterior y botón + que abre directamente la hoja de apuntar.
 
+## Identidad
+
+- **Letra**: Saira cursiva para titulares y cifras (`title`, `num`), cuadrada e inclinada como el logo; Inter para leer. Van dentro de la app (`src/assets/fonts`).
+- **Forma**: el corte del logo, arriba a la izquierda y abajo a la derecha (`cut`, tamaño con `--cut`). Usa `corner-shape` (Chrome 139+); en navegadores anteriores esas esquinas salen redondeadas.
+- **Color**: papel crema y negro tiza. El rojo queda para la marca, la acción principal y el gasto; lo seleccionado va en tinta.
+- **Iconos**: Phosphor, generados con `scripts/make-icons.mjs`. Las categorías guardan un emoji y `Glyph.jsx` lo dibuja con su icono.
+- `data-theme="dark"` en cualquier panel lo pinta en oscuro (así va `Hero.jsx`).
+
 ## Puesta en marcha
 
 ```bash

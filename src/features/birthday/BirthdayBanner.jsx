@@ -10,7 +10,7 @@ export default function BirthdayBanner() {
       style={{ clipPath: 'polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%)' }}>
       <span className="animate-bounce text-4xl" aria-hidden="true">🎂</span>
       <div className="min-w-0 flex-1">
-        <div className="text-xl font-black uppercase italic leading-none">¡Feliz cumple, {NAME}!</div>
+        <div className="text-xl font-display font-black uppercase italic leading-none">¡Feliz cumple, {NAME}!</div>
         <div className="mt-1 text-sm opacity-90">Hoy los gastos no cuentan. Toca aquí 🎉</div>
       </div>
     </button>

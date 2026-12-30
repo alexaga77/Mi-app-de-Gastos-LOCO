@@ -3,6 +3,7 @@ import { useLedger } from '../../context/LedgerContext.jsx';
 import { eur } from '../../lib/money.js';
 import Delta from '../../components/ui/Delta.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Categorías × varios periodos. periods[0] es el principal; la media sale de los demás que estén completos.
 // La primera columna queda fija y los años se deslizan
@@ -41,7 +42,7 @@ export default function MultiTable({ rows, periods }) {
             const hasSubs = r.subs.length > 1 || (r.subs[0] && r.subs[0].id !== r.id);
             const label = (
               <span className="flex min-w-0 items-center gap-1.5 font-semibold">
-                <span aria-hidden="true">{cat?.icon || '❔'}</span>
+                <Glyph icon={cat?.icon} color={cat?.color} className="size-4.5" />
                 <span className="truncate">{cat?.name || 'Sin categoría'}</span>
                 {hasSubs && <Icon name="chevron" className={`size-3.5 shrink-0 text-slate-400 transition ${expanded ? 'rotate-180' : ''}`} />}
               </span>
@@ -73,6 +74,6 @@ export default function MultiTable({ rows, periods }) {
 
 const Head = ({ p }) => (
   <th className="px-3 py-2 text-right font-semibold">
-    <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.short || p.label}{p.partial && '*'}
+    <span className="mark mr-1.5 align-baseline" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.short || p.label}{p.partial && '*'}
   </th>
 );

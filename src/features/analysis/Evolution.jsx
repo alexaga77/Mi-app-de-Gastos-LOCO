@@ -12,6 +12,7 @@ import CategorySheet, { catsLabel, expandCats } from '../../components/CategoryS
 import CategoryBars from '../../components/CategoryBars.jsx';
 import TimeChart from '../../components/chart/TimeChart.jsx';
 import { Pill } from '../compare/Pill.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Detalle según los días a la vista: al ampliar, los años se abren en meses, semanas y días
 const grainFor = days => (days <= 70 ? 'day' : days <= 220 ? 'week' : days <= 1700 ? 'month' : days <= 3700 ? 'quarter' : 'year');
@@ -78,7 +79,7 @@ export default function Evolution({ onCompare, initialCats = [] }) {
       <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0">
         <button className={`chip ${cats.length ? 'border-slate-900 bg-slate-900 text-surface hover:bg-slate-900' : ''}`} onClick={() => setPicking(true)}><Icon name="filter" className="size-4" /> {catsLabel(tree, cats)}</button>
         {cats.length > 0 && <button className="chip" onClick={() => setCats([])}><Icon name="close" className="size-4" /> Quitar</button>}
-        <button className="chip" aria-pressed={split} onClick={() => setSplit(!split)}><span className={`size-2.5 rounded-full ${split ? '' : 'ring-1 ring-inset ring-slate-400'}`} style={split ? { backgroundColor: 'var(--ledger)' } : undefined} /> Separar por categorías</button>
+        <button className="chip" aria-pressed={split} onClick={() => setSplit(!split)}><span className={`mark ${split ? '' : 'ring-1 ring-inset ring-slate-400'}`} style={split ? { backgroundColor: 'var(--ledger)' } : undefined} /> Separar por categorías</button>
       </div>
       {picking && <CategorySheet value={cats} onPick={setCats} onClose={() => setPicking(false)} />}
 
@@ -88,7 +89,7 @@ export default function Evolution({ onCompare, initialCats = [] }) {
           <Pill on={near([0, all0])} onClick={() => { setFixed(null); setView([0, all0]); }}>Todo</Pill>
         </div>
         <div className="text-xs font-semibold text-slate-500">{labelOf(seen)}</div>
-        <div className="mb-3 text-3xl font-extrabold tabular-nums tracking-tight">{eur(sum, 0)}</div>
+        <div className="mb-3 num text-3xl ">{eur(sum, 0)}</div>
         <TimeChart points={bins} series={series} type={split ? 'stack' : 'bars'} showTotal={split} label={`Evolución de ${L.many}`} height={260} zoom expandable
           win={win} onWin={onWin} refLine={closed.length > 2 ? { value: avg, label: `media ${eur(avg, 0)}` } : undefined}
           onPick={i => drill({ title: bins[i].title, match: matcher(bins[i], cats, tree) })} />
@@ -115,8 +116,8 @@ export function Tile({ label, value, sub, icon, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag onClick={onClick} className={`card min-w-0 p-3.5 text-left ${onClick ? 'transition hover:border-slate-300 active:scale-[0.98]' : ''}`}>
-      <div className="flex items-start gap-1.5 text-xs font-semibold leading-tight text-slate-500">{icon && <span aria-hidden="true">{icon}</span>}{label}</div>
-      <div className="mt-1 truncate text-xl font-extrabold tabular-nums tracking-tight">{value}</div>
+      <div className="flex items-start gap-1.5 text-xs font-semibold leading-tight text-slate-500">{icon && <span style={{ color: 'var(--ledger)' }}><Glyph icon={icon} /></span>}{label}</div>
+      <div className="mt-1 truncate num text-xl ">{value}</div>
       {sub && <div className="truncate text-xs text-slate-500">{sub}</div>}
     </Tag>
   );

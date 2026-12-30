@@ -28,7 +28,7 @@ export default function YearPicker({ base, years, sel, onChange, palette }) {
             return (
               <button key={y} aria-pressed={on} onClick={() => onChange(toggleYear(years, base, sel, y))}
                 className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold tabular-nums transition ${on ? 'border-slate-300 bg-slate-100 text-slate-900' : 'border-dashed border-slate-300 text-slate-500 hover:bg-slate-50'}`}>
-                <span className="size-2.5 rounded-full" style={on ? { backgroundColor: yearColor(years, base, y, colors) } : { boxShadow: 'inset 0 0 0 1.5px currentColor' }} aria-hidden="true" />
+                <span className="mark" style={on ? { backgroundColor: yearColor(years, base, y, colors) } : { boxShadow: 'inset 0 0 0 1.5px currentColor' }} aria-hidden="true" />
                 {y}
               </button>
             );

@@ -52,7 +52,7 @@ export default function BalanceCompare({ sel, setSel }) {
             {all.map(b => (
               <tr key={b.year} className="text-right">
                 <td className={`px-4 py-3 text-left ${b === base ? 'font-extrabold' : 'font-semibold text-slate-600'}`}>
-                  <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ backgroundColor: colorOf(b) }} aria-hidden="true" />{b.year}{b.counted < b.elapsed && '*'}
+                  <span className="mark mr-1.5 align-baseline" style={{ backgroundColor: colorOf(b) }} aria-hidden="true" />{b.year}{b.counted < b.elapsed && '*'}
                 </td>
                 <td className="px-1 py-3">{eur(b.income, 0)}</td>
                 <td className="px-1 py-3">{eur(b.spent, 0)}</td>

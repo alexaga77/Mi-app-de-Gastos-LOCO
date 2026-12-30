@@ -14,9 +14,9 @@ export default function Toast() {
   const tone = TONES[toast.tone] || TONES.info;
   return (
     <div key={toast.key} role="status" aria-live="polite"
-      className="toast-in fixed inset-x-3 bottom-24 z-[60] mx-auto max-w-md overflow-hidden rounded-2xl bg-chrome text-white shadow-2xl ring-1 ring-white/10 lg:bottom-6">
+      className="toast-in fixed inset-x-3 bottom-24 z-[60] mx-auto max-w-md overflow-hidden cut bg-chrome text-white shadow-2xl ring-1 ring-white/10 lg:bottom-6">
       <div className="flex items-center gap-3 py-2.5 pl-3 pr-2">
-        <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${tone.ring}`} aria-hidden="true">
+        <span className={`flex size-9 shrink-0 items-center justify-center cut [--cut:9px] ${tone.ring}`} aria-hidden="true">
           <Icon name={tone.icon} className="size-5" />
         </span>
         <div className="min-w-0 flex-1">

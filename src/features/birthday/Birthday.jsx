@@ -57,7 +57,7 @@ export default function Birthday({ onClose }) {
 
         <div className="relative z-10 flex h-full flex-col justify-center px-7 sm:mx-auto sm:max-w-lg">
           <motion.div className="mb-6 text-7xl" initial={{ scale: 0, rotate: -30 }} animate={{ scale: [0, 1.3, 1], rotate: [-30, 10, -6] }} transition={{ delay: 0.5, duration: 0.9 }} aria-hidden="true">🎂</motion.div>
-          <h1 className="font-black uppercase italic leading-[0.86] tracking-tight" style={{ fontSize: 'min(16vw, 5.5rem)' }}>
+          <h1 className="font-display font-black uppercase italic leading-[0.86] tracking-tight" style={{ fontSize: 'min(16vw, 5.5rem)' }}>
             <Words text="¡Feliz" delay={0.8} /><br />
             <Words text="cumple," delay={1} /><br />
             <span className="text-[#1c1b1a]"><Words text={`${NAME}!`} delay={1.2} /></span>
@@ -68,7 +68,7 @@ export default function Birthday({ onClose }) {
           <Rise delay={2.6} className="mt-6">
             <div className="bg-[#f4efe6] p-5 text-[#1c1b1a]" style={{ clipPath: CHAMFER }}>
               <p className="text-lg font-bold leading-snug">{MESSAGE}</p>
-              <p className="mt-2 text-sm font-black uppercase italic text-[#d9163d]">— Tebi</p>
+              <p className="mt-2 text-sm font-display font-black uppercase italic text-[#d9163d]">— Tebi</p>
             </div>
           </Rise>
           {since > 10 && (

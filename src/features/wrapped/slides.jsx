@@ -9,8 +9,8 @@ const euro0 = v => eur(Math.round(v), 0);
 const int = v => Math.round(v).toLocaleString('es-ES');
 
 // Titular enorme; si una palabra es muy larga se encoge para no salirse
-const fit = text => `min(13vw, ${Math.floor(150 / Math.max(6, ...String(text).split(' ').map(w => w.length)))}vw, 4.5rem)`;
-const H = ({ children, className = '', text }) => <h2 className={`font-black uppercase italic leading-[0.88] tracking-tight ${className}`} style={{ fontSize: text ? fit(text) : 'min(13vw, 4.5rem)' }}>{children}</h2>;
+const fit = text => `min(13vw, ${Math.floor(130 / Math.max(6, ...String(text).split(' ').map(w => w.length)))}vw, 4.5rem)`;
+const H = ({ children, className = '', text }) => <h2 className={`font-display font-black uppercase italic leading-[0.88] tracking-tight ${className}`} style={{ fontSize: text ? fit(text) : 'min(13vw, 4.5rem)' }}>{children}</h2>;
 const Kicker = ({ children, delay = 0.1 }) => <Rise delay={delay}><p className="mb-4 text-lg font-bold opacity-80">{children}</p></Rise>;
 
 /** Lista de diapositivas según los datos (se saltan las que no tienen gracia con sus números) */
@@ -38,7 +38,7 @@ export function buildSlides(s, name) {
       <Tiles color="#ffffff22" count={5} seed={3} />
       <div className="relative">
         <Kicker>Este año has soltado…</Kicker>
-        <motion.div className="text-[19vw] font-black italic leading-none tracking-tighter sm:text-8xl" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease: EASE }}>
+        <motion.div className="text-[19vw] font-display font-black italic leading-none tracking-tighter sm:text-8xl" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease: EASE }}>
           <CountUp to={s.total} format={euro0} duration={2.4} />
         </motion.div>
         {s.change != null && (
@@ -70,7 +70,7 @@ export function buildSlides(s, name) {
         {podium.map((c, i) => (
           <motion.div key={c.id} initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 + i * 0.18, type: 'spring', stiffness: 200, damping: 20 }}>
             <div className="mb-1 flex items-baseline justify-between gap-2 font-bold">
-              <span className="truncate text-lg"><span className="mr-2 font-black italic text-[#d9163d]">{i + 1}</span>{c.icon} {c.name}</span>
+              <span className="truncate text-lg"><span className="mr-2 font-display font-black italic text-[#d9163d]">{i + 1}</span>{c.icon} {c.name}</span>
               <span className="shrink-0 tabular-nums opacity-80">{euro0(c.cents)}</span>
             </div>
             <div className="h-4 bg-white/10" style={{ clipPath: CHAMFER }}>
@@ -91,7 +91,7 @@ export function buildSlides(s, name) {
         <Kicker>{s.topIsHomeless ? 'Quitando la casa, tu categoría reina es…' : 'Y la categoría reina es…'}</Kicker>
         <H text={s.top.name}><Words text={s.top.name} delay={0.5} /></H>
         <Rise delay={1.3} className="mt-6">
-          <p className="text-[16vw] font-black italic leading-none sm:text-8xl"><CountUp to={s.top.pct} format={v => `${Math.round(v)} %`} delay={1.3} /></p>
+          <p className="text-[16vw] font-display font-black italic leading-none sm:text-8xl"><CountUp to={s.top.pct} format={v => `${Math.round(v)} %`} delay={1.3} /></p>
           <p className="mt-3 text-lg font-bold">de todo lo que gastaste. {euro0(s.top.cents)} en {s.top.count} veces.</p>
         </Rise>
       </div>
@@ -103,8 +103,8 @@ export function buildSlides(s, name) {
       <Kicker>El día que se te fue la mano</Kicker>
       <motion.div initial={{ rotate: -20, scale: 0.4, opacity: 0 }} animate={{ rotate: -4, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 12, delay: 0.3 }}
         className="mb-6 inline-block bg-white px-5 py-4 text-[#2e5bff]" style={{ clipPath: CHAMFER }}>
-        <div className="text-sm font-black uppercase">{new Date(`${s.topDay.date}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long' })}</div>
-        <div className="text-5xl font-black italic leading-none">{fmtDate(s.topDay.date)}</div>
+        <div className="text-sm font-display font-black uppercase">{new Date(`${s.topDay.date}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long' })}</div>
+        <div className="text-5xl font-display font-black italic leading-none">{fmtDate(s.topDay.date)}</div>
       </motion.div>
       <H><CountUp to={s.topDay.cents} format={euro0} delay={0.9} /></H>
       <Rise delay={1.8} className="mt-6 text-lg font-bold">
@@ -125,8 +125,8 @@ export function buildSlides(s, name) {
         {eq.map((e, i) => (
           <Rise key={e.label} delay={0.3 + i * 0.9}>
             <div className="flex items-baseline gap-3">
-              <span className="text-[15vw] font-black italic leading-none tracking-tight sm:text-7xl">{e.big}</span>
-              <span className="text-2xl font-black uppercase italic">{e.label}</span>
+              <span className="text-[15vw] font-display font-black italic leading-none tracking-tight sm:text-7xl">{e.big}</span>
+              <span className="text-2xl font-display font-black uppercase italic">{e.label}</span>
             </div>
             <p className="mt-1 font-bold">{e.line}</p>
           </Rise>
@@ -152,8 +152,8 @@ export function buildSlides(s, name) {
         })}
       </div>
       <Rise delay={1.4} className="mt-8 space-y-4">
-        <p className="text-xl font-bold"><span className="font-black uppercase italic text-[#d9163d]">{s.maxMonth.name}</span> fue tu mes más loco: {euro0(s.maxMonth.cents)}.</p>
-        <p className="text-xl font-bold"><span className="font-black uppercase italic text-[#9ff0c4]">{s.minMonth.name}</span> fue el más zen: {euro0(s.minMonth.cents)}.</p>
+        <p className="text-xl font-bold"><span className="font-display font-black uppercase italic text-[#d9163d]">{s.maxMonth.name}</span> fue tu mes más loco: {euro0(s.maxMonth.cents)}.</p>
+        <p className="text-xl font-bold"><span className="font-display font-black uppercase italic text-[#9ff0c4]">{s.minMonth.name}</span> fue el más zen: {euro0(s.minMonth.cents)}.</p>
       </Rise>
     </div>
   ), 7500);
@@ -178,11 +178,11 @@ export function buildSlides(s, name) {
     <div className="relative">
       <Kicker>Tus manías</Kicker>
       <Rise delay={0.3}><p className="text-lg font-bold">La nota que más escribiste:</p></Rise>
-      <motion.p className="my-3 break-words font-black italic leading-none" style={{ fontSize: fit(`«${s.topNote.note}»`) }} initial={{ opacity: 0, letterSpacing: '0.3em' }} animate={{ opacity: 1, letterSpacing: '-0.02em' }} transition={{ delay: 0.5, duration: 1, ease: EASE }}>«{s.topNote.note}»</motion.p>
+      <motion.p className="my-3 break-words font-display font-black italic leading-none" style={{ fontSize: fit(`«${s.topNote.note}»`) }} initial={{ opacity: 0, letterSpacing: '0.3em' }} animate={{ opacity: 1, letterSpacing: '-0.02em' }} transition={{ delay: 0.5, duration: 1, ease: EASE }}>«{s.topNote.note}»</motion.p>
       <Rise delay={1.2}><p className="text-lg font-bold">{s.topNote.count} veces. Ya es parte de tu personalidad.</p></Rise>
       <Rise delay={2.2} className="mt-10">
         <p className="text-lg font-bold">Y tu día favorito para gastar es el</p>
-        <p className="text-[12vw] font-black uppercase italic leading-none sm:text-6xl">{s.topWeekday.day}</p>
+        <p className="text-[12vw] font-display font-black uppercase italic leading-none sm:text-6xl">{s.topWeekday.day}</p>
       </Rise>
     </div>
   ), 7500);
@@ -192,7 +192,7 @@ export function buildSlides(s, name) {
       <Kicker>El gasto más gordo del año (sin contar la casa)</Kicker>
       <motion.div initial={{ y: -300, rotate: -25 }} animate={{ y: 0, rotate: -3 }} transition={{ type: 'spring', stiffness: 120, damping: 9, delay: 0.3 }}
         className="inline-block bg-[#1c1b1a] px-6 py-5 text-[#f4efe6]" style={{ clipPath: CHAMFER }}>
-        <div className="text-[14vw] font-black italic leading-none sm:text-7xl">{euro0(s.biggest.cents)}</div>
+        <div className="text-[14vw] font-display font-black italic leading-none sm:text-7xl">{euro0(s.biggest.cents)}</div>
       </motion.div>
       <Rise delay={1.2} className="mt-6 text-xl font-bold">
         <p>«{s.biggest.name}», el {fmtDate(s.biggest.date)}.</p>

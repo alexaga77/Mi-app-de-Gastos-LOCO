@@ -16,7 +16,7 @@ export const LEDGERS = {
     defaultTags: ['efectivo'],
     words: { max: 'Mes más caro', min: 'Mes más tranquilo', top: 'Donde más se fue', biggest: 'Gasto más grande', cumulative: 'Gasto acumulado', days: 'Días con gasto', rankHigh: 'entre los meses más caros', rankLow: 'entre los meses más baratos', quiet: 'sin gastar' },
     chart: 'var(--chart-a)', years: ['var(--chart-b)', 'var(--chart-c)', 'var(--chart-d)', 'var(--chart-e)'],
-    btn: 'btn-primary', on: 'border-brand bg-brand text-white', soft: 'bg-brand-soft text-brand-ink', ink: 'text-brand-ink',
+    btn: 'btn-primary', on: 'border-slate-900 bg-slate-900 text-surface', soft: 'bg-brand-soft text-brand-ink', ink: 'text-brand-ink',
   },
   incomes: {
     kind: 'incomes',
@@ -29,6 +29,6 @@ export const LEDGERS = {
     defaultTags: ['efectivo', 'extra'],
     words: { max: 'Mes con más ingresos', min: 'Mes con menos ingresos', top: 'De dónde vino más', biggest: 'Ingreso más grande', cumulative: 'Ingreso acumulado', days: 'Días con ingreso', rankHigh: 'entre los meses con más ingresos', rankLow: 'entre los meses con menos ingresos', quiet: 'sin ingresos' },
     chart: 'var(--chart-income)', years: ['var(--chart-b)', 'var(--chart-c)', 'var(--chart-d2)', 'var(--chart-e)'],
-    btn: 'btn-income', on: 'border-income bg-income text-white', soft: 'bg-income-soft text-income-ink', ink: 'text-income-ink',
+    btn: 'btn-income', on: 'border-slate-900 bg-slate-900 text-surface', soft: 'bg-income-soft text-income-ink', ink: 'text-income-ink',
   },
 };

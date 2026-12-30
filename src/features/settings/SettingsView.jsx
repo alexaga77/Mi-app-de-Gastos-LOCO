@@ -8,6 +8,7 @@ import BudgetsPanel from './BudgetsPanel.jsx';
 import ShortcutsPanel from './ShortcutsPanel.jsx';
 import DataPanel from './DataPanel.jsx';
 import AppearancePanel from './AppearancePanel.jsx';
+import CategoryIcon from '../../components/ui/CategoryIcon.jsx';
 import { Panel } from './Panel.jsx';
 
 export default function SettingsView({ go, params = {} }) {
@@ -19,8 +20,8 @@ export default function SettingsView({ go, params = {} }) {
       <div className="space-y-4">
         <Panel id="categories" icon="folder" title="Categorías">
           <button className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-3 py-3 text-left hover:bg-slate-50" onClick={() => go('categories')}>
-            <div className="flex -space-x-1.5" aria-hidden="true">
-              {tree.active.slice(0, 4).map(c => <span key={c.id} className="flex size-8 items-center justify-center rounded-full bg-surface text-base ring-2 ring-surface" style={{ backgroundColor: `${c.color}22` }}>{c.icon}</span>)}
+            <div className="flex gap-0.5" aria-hidden="true">
+              {tree.active.slice(0, 4).map(c => <CategoryIcon key={c.id} icon={c.icon} color={c.color} size="sm" />)}
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">Gestionar categorías</div>

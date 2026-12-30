@@ -13,7 +13,7 @@ export default function PeriodRanking({ base, others, title, onOpen }) {
   return (
     <section className="card p-4 sm:p-5" aria-label={title}>
       <div className="text-xs font-semibold text-slate-500">{title}</div>
-      <div className="mt-0.5 text-3xl font-extrabold tabular-nums tracking-tight sm:text-4xl"><Amount cents={base.total} /></div>
+      <div className="mt-0.5 num text-3xl sm:text-4xl"><Amount cents={base.total} /></div>
       {avg && avg.cents > 0 && (
         <p className="mt-1 text-sm text-slate-600">
           <b className="text-slate-900">{signedEur(diff)}</b> ({pct(change(base.total, avg.cents))}) frente a {avg.n === 1 ? others.find(p => !p.partial).label : `la media de ${avg.n} periodos`}: {eur(avg.cents, 0)}
@@ -29,8 +29,8 @@ export default function PeriodRanking({ base, others, title, onOpen }) {
                 <span className="ml-auto font-bold tabular-nums">{eur(p.total, 0)}</span>
                 <span className="w-[4.75rem] shrink-0 text-right">{i > 0 && p.total > 0 && <Delta now={base.total} before={p.total} />}</span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${(p.total / max) * 100}%`, backgroundColor: p.color }} />
+              <div className="mt-1 h-2 overflow-hidden slab bg-slate-100">
+                <div className="h-full slab transition-[width] duration-300" style={{ width: `${(p.total / max) * 100}%`, backgroundColor: p.color }} />
               </div>
             </button>
           </li>

@@ -6,6 +6,7 @@ import { centsToInput, eur, keypadToCents } from '../../lib/money.js';
 import Modal from '../../components/ui/Modal.jsx';
 import Icon from '../../components/ui/Icon.jsx';
 import { Panel } from './Panel.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Gastos (o ingresos) rápidos: lo que repite a menudo (gasolina, gym…). Salen arriba al apuntar. Nada se apunta solo
 export default function ShortcutsPanel() {
@@ -33,7 +34,7 @@ export default function ShortcutsPanel() {
           {shortcuts.map((s, i) => (
             <li key={s.id} className="flex items-center gap-1">
               <button className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg py-2 text-left hover:bg-slate-50" onClick={() => setEditing(s)} aria-label={`Editar ${s.name}`}>
-                <span aria-hidden="true">{tree.iconOf(s.category_id)}</span>
+                <Glyph icon={tree.iconOf(s.category_id)} color={tree.colorOf(s.category_id)} className="size-5" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{s.name}</div>
                   <div className="truncate text-xs text-slate-500">{tree.labelOf(s.category_id)}{s.amount_cents ? ` · ${eur(s.amount_cents)}` : ''}</div>

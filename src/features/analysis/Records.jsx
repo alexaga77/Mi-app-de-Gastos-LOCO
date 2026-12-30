@@ -7,6 +7,7 @@ import { eur, pct } from '../../lib/money.js';
 import { has, labelOf } from '../../lib/period.js';
 import { byMonthDay, bySize, byWeekday, figures, forecastYear, frequent, ownInflation, records, seasonality, streaks, top20Share } from '../../lib/insights.js';
 import { norm } from '../../lib/text.js';
+import Glyph from '../../components/ui/Glyph.jsx';
 import Card from '../../components/ui/Card.jsx';
 import PeriodBar from '../../components/period/PeriodBar.jsx';
 import TimeChart from '../../components/chart/TimeChart.jsx';
@@ -71,7 +72,7 @@ export default function Records({ period, setPeriod }) {
               <Card title="Lo que más repites" sub="Agrupado por la nota">
                 <ol>{freq.map((r, i) => (
                   <li key={r.key}><button onClick={() => within(r.note, e => norm(e.note || '') === r.key)} className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 text-left text-sm transition hover:bg-slate-50">
-                    <span className="w-5 text-right font-extrabold tabular-nums text-slate-400">{i + 1}</span><span className="min-w-0 flex-1 truncate font-semibold">{tree.iconOf(r.category_id)} {r.note}</span><span className="shrink-0 tabular-nums text-slate-500">{r.count} × {eur(r.avg)}</span><b className="w-16 shrink-0 text-right tabular-nums">{eur(r.cents, 0)}</b>
+                    <span className="w-5 text-right font-extrabold tabular-nums text-slate-400">{i + 1}</span><span className="min-w-0 flex-1 truncate font-semibold"><Glyph icon={tree.iconOf(r.category_id)} color={tree.colorOf(r.category_id)} className="mr-1 size-4.5" /> {r.note}</span><span className="shrink-0 tabular-nums text-slate-500">{r.count} × {eur(r.avg)}</span><b className="w-16 shrink-0 text-right tabular-nums">{eur(r.cents, 0)}</b>
                   </button></li>
                 ))}</ol>
               </Card>
@@ -83,12 +84,12 @@ export default function Records({ period, setPeriod }) {
 
       {(season || infl.length > 0 || year) && <h2 className="pt-2 text-lg font-extrabold tracking-tight">Con todo tu historial</h2>}
       <div className="grid gap-4 lg:grid-cols-2">
-        {year && <Card title={`Cómo acabará ${today.slice(0, 4)}`} sub="Lo que llevas más tu ritmo diario del último año"><p className="text-3xl font-extrabold tabular-nums tracking-tight">≈ {eur(year.value, 0)}</p><p className="mt-1 text-sm text-slate-600">Llevas {eur(year.spent, 0)} y {year.daysLeft === 1 ? 'queda 1 día' : `quedan ${year.daysLeft} días`}.</p></Card>}
+        {year && <Card title={`Cómo acabará ${today.slice(0, 4)}`} sub="Lo que llevas más tu ritmo diario del último año"><p className="num text-3xl ">≈ {eur(year.value, 0)}</p><p className="mt-1 text-sm text-slate-600">Llevas {eur(year.spent, 0)} y {year.daysLeft === 1 ? 'queda 1 día' : `quedan ${year.daysLeft} días`}.</p></Card>}
         {infl.length > 0 && (
           <Card title="Tu inflación" sub="Lo mismo, su primer año y ahora (importe típico)">
             <ul className="divide-y divide-slate-100">{infl.map(r => (
               <li key={r.key} className="flex min-h-11 items-center gap-3 py-2 text-sm">
-                <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{tree.iconOf(r.category_id)} {r.note}</span><span className="block text-xs tabular-nums text-slate-500">{r.from}: {eur(r.before)} · {r.to}: {eur(r.now)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate font-semibold"><Glyph icon={tree.iconOf(r.category_id)} color={tree.colorOf(r.category_id)} className="mr-1 size-4.5" /> {r.note}</span><span className="block text-xs tabular-nums text-slate-500">{r.from}: {eur(r.before)} · {r.to}: {eur(r.now)}</span></span>
                 <b className={`shrink-0 tabular-nums ${Math.abs(r.change) < 0.5 ? 'text-slate-600' : (r.change > 0) === upIsGood ? 'text-emerald-700' : 'text-rose-700'}`}>{Math.abs(r.change) < 0.5 ? 'igual' : pct(r.change)}</b>
               </li>
             ))}</ul>

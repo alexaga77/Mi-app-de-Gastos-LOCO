@@ -34,7 +34,7 @@ export default function CategorySheet({ value, onPick, onClose }) {
                 <button aria-pressed={on} onClick={() => toggle(r.id)} className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-left transition ${on ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
                   <CategoryIcon icon={r.icon} color={r.color} size="sm" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}{some > 0 && <span className="font-normal text-slate-500"> · {some} dentro</span>}</span>
-                  <span className={`flex size-6 items-center justify-center rounded-full border-2 ${on ? 'border-slate-900 bg-slate-900 text-surface' : 'border-slate-300'}`}>{on && <Icon name="check" className="size-3.5" strokeWidth={3} />}</span>
+                  <span className={`flex size-6 items-center justify-center cut border [--cut:9px]-2 ${on ? 'border-slate-900 bg-slate-900 text-surface' : 'border-slate-300'}`}>{on && <Icon name="check" className="size-3.5" />}</span>
                 </button>
                 {subs.length > 0 && <button className="icon-btn" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id} aria-label={`Subcategorías de ${r.name}`}><Icon name="chevron" className={`size-4 transition ${open === r.id ? 'rotate-180' : ''}`} /></button>}
               </div>

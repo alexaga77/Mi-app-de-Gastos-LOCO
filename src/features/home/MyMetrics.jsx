@@ -7,6 +7,7 @@ import { comparisons, monthP } from '../../lib/period.js';
 import Icon from '../../components/ui/Icon.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { Tile } from '../analysis/Evolution.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 const KEY = 'mg_home_metrics', DEFAULTS = ['perDay', 'quiet', 'ticket', 'weekend'];
 const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v.filter(id => METRICS.some(m => m.id === id)) : DEFAULTS; } catch { return DEFAULTS; } };
@@ -35,7 +36,7 @@ export default function MyMetrics({ month, className = '' }) {
   return (
     <section className={className} aria-label="Tus métricas">
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="text-base font-bold">Tus métricas</h2>
+        <h2 className="title">Tus métricas</h2>
         <button className="link gap-1 text-slate-600" onClick={() => setEditing(true)}><Icon name="edit" className="size-4" /> Elegir</button>
       </div>
       {ids.length > 0 ? (
@@ -55,10 +56,10 @@ export default function MyMetrics({ month, className = '' }) {
               return (
                 <li key={m.id}>
                   <button aria-pressed={at >= 0} onClick={() => save(at >= 0 ? ids.filter(x => x !== m.id) : [...ids, m.id])} className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition ${at >= 0 ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
-                    <span className="text-lg" aria-hidden="true">{m.icon}</span>
+                    <Glyph icon={m.icon} className="size-5 text-slate-500" />
                     <span className="flex-1 font-semibold">{m.label}</span>
                     <span className="tabular-nums text-slate-500">{show(m.of(now), m.unit)}</span>
-                    <span className={`flex size-6 items-center justify-center rounded-full text-xs font-bold ${at >= 0 ? 'bg-slate-900 text-surface' : 'border-2 border-slate-300'}`}>{at >= 0 && at + 1}</span>
+                    <span className={`flex size-6 items-center justify-center cut [--cut:6px] text-xs font-bold ${at >= 0 ? 'bg-slate-900 text-surface' : 'border-2 border-slate-300'}`}>{at >= 0 && at + 1}</span>
                   </button>
                 </li>
               );

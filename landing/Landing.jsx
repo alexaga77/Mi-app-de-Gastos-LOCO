@@ -30,7 +30,7 @@ function Phone({ src, alt, className = '', style, size = 'w-[260px] rounded-[46p
 function Download({ className = '', children = 'Descargar para Android' }) {
   return (
     <motion.a href={APK} download whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
-      className={`chamfer inline-flex items-center gap-3 bg-red px-6 py-4 text-base font-black uppercase italic tracking-tight text-white ${className}`}>
+      className={`chamfer inline-flex items-center gap-3 bg-red px-6 py-4 text-base font-display font-black uppercase italic tracking-tight text-white ${className}`}>
       <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14" /></svg>
       {children}
     </motion.a>
@@ -53,10 +53,10 @@ function Hero() {
       </motion.div>
       <div className="relative mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <motion.p className="mb-6 inline-block bg-cream px-3 py-1 text-xs font-black uppercase tracking-widest text-ink" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+          <motion.p className="mb-6 inline-block bg-cream px-3 py-1 text-xs font-display font-black uppercase italic tracking-widest text-ink" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
             Hecha a medida para Alex
           </motion.p>
-          <h1 className="text-[15vw] font-black uppercase italic leading-[0.84] tracking-tighter text-cream sm:text-8xl lg:text-[7.5rem]">
+          <h1 className="text-[15vw] font-display font-black uppercase italic leading-[0.84] tracking-tighter text-cream sm:text-8xl lg:text-[7.5rem]">
             {['Apunta.', 'Compara.', 'Cuadra.'].map((w, i) => (
               <span key={w} className="block overflow-hidden pb-1">
                 <motion.span className={`block ${i === 2 ? 'text-red' : ''}`} initial={{ y: '105%' }} animate={{ y: 0 }} transition={{ delay: 0.2 + i * 0.15, duration: 0.9, ease: EASE }}>{w}</motion.span>
@@ -90,13 +90,13 @@ function Hero() {
 }
 
 function Marquee() {
-  const words = ['Apuntar en dos toques', 'Comparar meses y años', 'Cuadre con el banco', 'Gastos rápidos', 'Widget', 'Modo oscuro', 'Funciona sin internet'];
+  const words = ['Apuntar en dos toques', 'Comparar meses y años', 'Ingresos y ahorro', 'Récords y rachas', 'Cuadre con el banco', 'Gastos rápidos', 'Widget', 'Modo oscuro', 'Funciona sin internet'];
   const row = [...words, ...words];
   return (
     <div className="-rotate-2 overflow-hidden bg-red py-4" aria-hidden="true">
       <div className="marquee flex w-max gap-8 whitespace-nowrap">
         {[...row, ...row].map((w, i) => (
-          <span key={i} className="flex items-center gap-8 text-2xl font-black uppercase italic text-white">{w}<Mark className="h-5 text-ink" /></span>
+          <span key={i} className="flex items-center gap-8 text-2xl font-display font-black uppercase italic text-white">{w}<Mark className="h-5 text-ink" /></span>
         ))}
       </div>
     </div>
@@ -105,7 +105,7 @@ function Marquee() {
 
 const FEATURES = [
   { n: '01', title: 'Apuntar sin pensar', text: 'Categoría, importe y listo. La gasolina, el gym o la peluquería van en gastos rápidos con su importe: un toque y guardado. Nada se apunta solo.', img: '/shots/importe.webp', alt: 'Teclado para el importe' },
-  { n: '02', title: 'Comparar de verdad', text: 'Este mes contra el anterior y contra el del año pasado, a la misma fecha. Años enteros, categorías y todo tu historial desde 2023.', img: '/shots/comparar.webp', alt: 'Comparación de 2026 con 2025' },
+  { n: '02', title: 'Comparar de verdad', text: 'Cualquier periodo contra cualquier otro: días, meses, trimestres o años. Amplía las gráficas con los dedos y mira récords, rachas y todo tu historial desde 2023.', img: '/shots/comparar.webp', alt: 'Comparación de un mes con los de otros años' },
   { n: '03', title: 'Cuadrar con el banco', text: 'Exporta los movimientos de ABANCA en Excel y la app te dice qué te falta por apuntar y qué sobra. Sin dar tus claves a nadie.', img: '/shots/cuadre.webp', alt: 'Cuadre con el Excel del banco' },
   { n: '04', title: 'Todo a mano', text: 'Busca por nota, categoría o importe, filtra por mes y exporta a Excel cuando quieras. Funciona sin internet y se sincroniza cuando vuelve.', img: '/shots/gastos.webp', alt: 'Lista de gastos con buscador' },
 ];
@@ -116,8 +116,8 @@ function Features() {
       {FEATURES.map((f, i) => (
         <div key={f.n} className={`grid items-center gap-12 md:grid-cols-2 ${i % 2 ? 'md:[&>*:first-child]:order-2' : ''}`}>
           <motion.div {...reveal}>
-            <span className="text-7xl font-black italic text-red/90">{f.n}</span>
-            <h2 className="mt-2 text-5xl font-black uppercase italic leading-[0.9] tracking-tight text-cream sm:text-6xl">{f.title}</h2>
+            <span className="text-7xl font-display font-black italic text-red/90">{f.n}</span>
+            <h2 className="mt-2 text-5xl font-display font-black uppercase italic leading-[0.9] tracking-tight text-cream sm:text-6xl">{f.title}</h2>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-stone">{f.text}</p>
           </motion.div>
           <motion.div className="flex justify-center" initial={{ opacity: 0, rotate: i % 2 ? -10 : 10, y: 80 }} whileInView={{ opacity: 1, rotate: i % 2 ? -3 : 3, y: 0 }}
@@ -137,7 +137,7 @@ function Themes() {
   return (
     <section className="relative overflow-hidden bg-cream px-6 py-28 text-ink">
       <div className="mx-auto max-w-6xl text-center">
-        <motion.h2 {...reveal} className="text-5xl font-black uppercase italic leading-[0.9] tracking-tight sm:text-7xl">
+        <motion.h2 {...reveal} className="text-5xl font-display font-black uppercase italic leading-[1.15] tracking-tight sm:text-7xl">
           Claro u <span className="bg-ink px-3 text-cream">oscuro</span>
         </motion.h2>
         <motion.p {...reveal} className="mx-auto mt-6 max-w-md text-lg">Sigue el modo de tu móvil o elige tú. Y un widget en la pantalla de inicio con lo que llevas gastado este mes.</motion.p>
@@ -165,12 +165,12 @@ function Install() {
     <section id="instalar" className="relative overflow-hidden px-6 py-28">
       <Mark className="pointer-events-none absolute -bottom-24 -left-24 w-[420px] rotate-12 text-white/[0.03]" />
       <div className="relative mx-auto max-w-4xl">
-        <motion.h2 {...reveal} className="text-5xl font-black uppercase italic leading-[0.9] tracking-tight text-cream sm:text-7xl">Instálala en<br /><span className="text-red">tres pasos</span></motion.h2>
+        <motion.h2 {...reveal} className="text-5xl font-display font-black uppercase italic leading-[0.9] tracking-tight text-cream sm:text-7xl">Instálala en<br /><span className="text-red">tres pasos</span></motion.h2>
         <ol className="mt-14 grid gap-6 sm:grid-cols-3">
           {STEPS.map(([t, d], i) => (
             <motion.li key={t} className="chamfer bg-white/[0.06] p-6 ring-1 ring-white/10" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12, duration: 0.7, ease: EASE }}>
-              <span className="chamfer mb-5 flex size-12 items-center justify-center bg-red text-2xl font-black italic text-white">{i + 1}</span>
-              <h3 className="text-xl font-black uppercase italic text-cream">{t}</h3>
+              <span className="chamfer mb-5 flex size-12 items-center justify-center bg-red text-2xl font-display font-black italic text-white">{i + 1}</span>
+              <h3 className="text-xl font-display font-black uppercase italic text-cream">{t}</h3>
               <p className="mt-2 text-stone">{d}</p>
             </motion.li>
           ))}
@@ -190,10 +190,10 @@ export default function Landing() {
       <div className="min-h-screen overflow-x-hidden bg-ink font-sans text-cream selection:bg-red selection:text-white">
         <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 bg-ink/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="#" className="flex items-center gap-2.5"><Mark className="h-7 text-red" /><span className="text-lg font-black uppercase italic tracking-tight">Mis Gastos</span></a>
+            <a href="#" className="flex items-center gap-2.5"><Mark className="h-7 text-red" /><span className="text-lg font-display font-black uppercase italic tracking-tight">Mis Gastos</span></a>
             <div className="flex items-center gap-5">
               <a href={APP} className="hidden text-sm font-bold text-stone hover:text-cream sm:block">Versión web</a>
-              <a href="#instalar" className="chamfer bg-cream px-4 py-2 text-sm font-black uppercase italic text-ink">Descargar</a>
+              <a href="#instalar" className="chamfer bg-cream px-4 py-2 text-sm font-display font-black uppercase italic text-ink">Descargar</a>
             </div>
           </nav>
         </header>

@@ -5,6 +5,8 @@ import { breakdown, inMonth, monthRange, monthSummary, monthTotals } from '../..
 import { monthLabel, MONTHS_SHORT, todayLocal, ym } from '../../lib/dates.js';
 import { LEDGERS } from '../../config/ledgers.js';
 import { kindOf, labelOf, monthP } from '../../lib/period.js';
+import Hero from '../../components/ui/Hero.jsx';
+import Icon from '../../components/ui/Icon.jsx';
 import Amount from '../../components/ui/Amount.jsx';
 import PeriodBar from '../../components/period/PeriodBar.jsx';
 import TimeChart from '../../components/chart/TimeChart.jsx';
@@ -27,25 +29,25 @@ export default function IncomeSummary({ go, onList }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-      <section className="card p-4 sm:p-5 lg:col-span-2" aria-label="Ingresos del mes">
+      <Hero label="Ingresos del mes" className="lg:col-span-2">
         <PeriodBar className="-mx-2 -mt-2" value={monthP(month)} onChange={p => (kindOf(p) === 'month' ? setMonth(ym(p.from)) : go('compare', { scope: 'incomes', period: p }))} />
-        <div className="mt-3 text-center">
-          <Amount cents={s.total} decimals={2} className="text-[2.6rem] font-extrabold leading-tight tracking-tight text-income-ink" />
-          <div className="mt-0.5 text-sm text-slate-500">{s.count} {s.count === 1 ? 'ingreso' : 'ingresos'}</div>
+        <div className="mt-3 px-0.5">
+          <Amount cents={s.total} decimals={2} hero className="block text-[clamp(3rem,15vw,4.2rem)] leading-[0.95] text-income-ink lg:text-[3.4rem]" />
+          <div className="mt-1.5 text-sm text-slate-600">{s.count} {s.count === 1 ? 'ingreso' : 'ingresos'}</div>
         </div>
         {/* Los ingresos llegan de golpe (nómina): con el mes a medias se enseñan las cifras, sin porcentaje */}
-        <dl className="mt-4 divide-y divide-slate-100 rounded-xl bg-slate-50 text-sm">
+        <dl className="mt-4 divide-y divide-white/10 border-y border-white/10 text-sm">
           <CompareLine label={`vs. ${monthLabel(s.prev.month).toLowerCase()}`} value={s.prev.full} now={s.total} hideDelta={s.isCurrent} />
           <CompareLine label={`vs. ${monthLabel(s.lastYear.month).toLowerCase()}`} value={s.lastYear.full} now={s.total} hideDelta={s.isCurrent} />
           {s.avg != null && <CompareLine label="Media mensual" value={s.avg} now={s.total} hideDelta={s.isCurrent} />}
         </dl>
-        <button className="btn-ghost mt-3 w-full" onClick={() => go('compare', { scope: 'incomes', period: monthP(month) })}>Comparar a fondo</button>
-      </section>
+        <button className="btn-ghost mt-3 w-full" onClick={() => go('compare', { scope: 'incomes', period: monthP(month) })}>Comparar a fondo <Icon name="right" className="size-4" /></button>
+      </Hero>
 
       <div className="flex flex-col gap-4 lg:col-span-3">
         <BalanceCard month={month} onMore={() => go('compare', { scope: 'balance' })} />
         <section className="card flex-1 p-4 sm:p-5">
-          <h2 className="mb-2 text-sm font-bold">Lo que entra y lo que sale</h2>
+          <h2 className="mb-2 title">Lo que entra y lo que sale</h2>
           <TimeChart height={200} label="Ingresos y gastos por mes" onPick={i => setMonth(last12[i])} expandable
             points={last12.map(m => ({ tick: MONTHS_SHORT[Number(m.slice(5, 7)) - 1], title: labelOf(monthP(m)) }))}
             series={[
@@ -56,13 +58,13 @@ export default function IncomeSummary({ go, onList }) {
       </div>
 
       <section className="card overflow-hidden lg:col-span-3" aria-label="Por categoría">
-        <h2 className="px-4 pb-1 pt-4 text-sm font-bold">De dónde viene</h2>
+        <h2 className="px-4 pb-1 pt-4 title">De dónde viene</h2>
         {cats.length ? <CategoryBars rows={cats} total={s.total} period={monthP(month)} /> : <p className="px-4 pb-5 pt-2 text-sm text-slate-500">Sin ingresos este mes.</p>}
       </section>
 
       <section className="card overflow-hidden lg:col-span-2" aria-label="Últimos ingresos">
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
-          <h2 className="text-sm font-bold">Últimos ingresos</h2>
+          <h2 className="title">Últimos ingresos</h2>
           <button className="text-sm font-semibold text-income-ink hover:underline" onClick={onList}>Ver todos</button>
         </div>
         <ul className="divide-y divide-slate-100 pb-1">{incomes.slice(0, 6).map(e => <ExpenseRow key={e.id} e={e} showDate />)}</ul>

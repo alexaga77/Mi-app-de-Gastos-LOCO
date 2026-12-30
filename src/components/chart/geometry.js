@@ -26,10 +26,10 @@ export function niceScale(lo, hi, count = 4) {
   return { min, max, ticks };
 }
 
-/** Barra de y0 a y1 con el extremo del dato redondeado. gap separa los tramos apilados */
+/** Barra de y0 a y1 con el la esquina izquierda del dato cortada, como el logo. gap separa los tramos apilados */
 export function bandPath(x, y0, w, y1, r = 0, gap = 0) {
   const up = y1 <= y0, base = y0 - (up ? gap : -gap), h = Math.abs(base - y1), q = Math.min(r, h), d = up ? 1 : -1;
-  return `M${x} ${base}V${y1 + q * d}Q${x} ${y1} ${x + q} ${y1}H${x + w - q}Q${x + w} ${y1} ${x + w} ${y1 + q * d}V${base}Z`;
+  return `M${x} ${base}V${y1 + q * d}L${x + q} ${y1}H${x + w}V${base}Z`;
 }
 
 /** Línea suave que no inventa picos (interpolación monótona). Los null cortan el trazo */

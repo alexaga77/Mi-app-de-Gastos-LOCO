@@ -9,7 +9,7 @@ export async function drawCard(s, name) {
   const c = document.createElement('canvas');
   c.width = 1080; c.height = 1920;
   const g = c.getContext('2d');
-  const font = (w, px, it = true) => `${it ? 'italic ' : ''}${w} ${px}px Inter, system-ui, sans-serif`;
+  const font = (w, px, it = true) => `${it ? 'italic ' : ''}${w} ${px}px ${it ? '"Saira Loco"' : '"Inter Loco"'}, system-ui, sans-serif`;
   g.fillStyle = '#1c1b1a'; g.fillRect(0, 0, 1080, 1920);
   // Franja roja inclinada
   g.fillStyle = '#d9163d';

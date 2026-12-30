@@ -36,7 +36,7 @@ export default function Wrapped({ onClose }) {
   if (stats.empty) {
     return (
       <Shell bg="#1c1b1a" fg="#f4efe6" onClose={onClose}>
-        <h2 className="text-5xl font-black uppercase italic">Sin datos de {WRAPPED_YEAR}</h2>
+        <h2 className="text-5xl font-display font-black uppercase italic">Sin datos de {WRAPPED_YEAR}</h2>
         <p className="mt-4 text-lg">Apunta gastos y vuelve a mirar.</p>
       </Shell>
     );
@@ -114,12 +114,12 @@ function Summary({ s, name, onReplay, onClose }) {
         initial={{ rotate: -12, scale: 0.6, opacity: 0 }} animate={{ rotate: -2, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}>
         <div className="absolute -bottom-14 -right-12 h-28 w-40 rotate-[-12deg] bg-[#d9163d]" aria-hidden="true" />
         <div className="relative">
-          <div className="flex items-center gap-2"><Arrow className="h-7 text-[#d9163d]" /><span className="text-sm font-black uppercase italic">{name} · {s.year}</span></div>
+          <div className="flex items-center gap-2"><Arrow className="h-7 text-[#d9163d]" /><span className="text-sm font-display font-black uppercase italic">{name} · {s.year}</span></div>
           <p className="mt-5 text-sm font-bold opacity-60">Has gastado</p>
-          <p className="text-6xl font-black italic leading-none tracking-tight">{eur(s.total, 0)}</p>
+          <p className="text-6xl font-display font-black italic leading-none tracking-tight">{eur(s.total, 0)}</p>
           <dl className="mt-5 space-y-2.5">
             {rows.map(([k, v]) => (
-              <div key={k}><dt className="text-xs font-bold uppercase opacity-60">{k}</dt><dd className="text-lg font-black leading-tight">{v}</dd></div>
+              <div key={k}><dt className="text-xs font-bold uppercase opacity-60">{k}</dt><dd className="text-lg font-display font-black leading-tight">{v}</dd></div>
             ))}
           </dl>
         </div>

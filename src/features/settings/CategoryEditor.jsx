@@ -4,6 +4,7 @@ import { useLedger } from '../../context/LedgerContext.jsx';
 import { deleteCategory, mergeInto, moveTo, updateCategory, addCategory } from '../../db/categoryOps.js';
 import { PALETTE } from '../../config/defaultCategories.js';
 import { db } from '../../db/db.js';
+import Glyph from '../../components/ui/Glyph.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Confirm from '../../components/ui/Confirm.jsx';
 import Icon from '../../components/ui/Icon.jsx';
@@ -74,7 +75,7 @@ export default function CategoryEditor({ target, counts, onClose }) {
               <div className="grid grid-cols-8 gap-1">
                 {L.icons.map(i => (
                   <button type="button" key={i} onClick={() => setIcon(i)} aria-pressed={icon === i}
-                    className={`flex aspect-square items-center justify-center rounded-lg text-xl ${icon === i ? 'bg-brand-soft ring-2 ring-brand' : 'hover:bg-slate-100'}`}>{i}</button>
+                    className={`flex aspect-square items-center justify-center rounded-lg text-xl ${icon === i ? 'cut bg-slate-900 text-surface [--cut:9px]' : 'hover:bg-slate-100'}`}><Glyph icon={i} color={icon === i ? undefined : color} className="size-6" /></button>
                 ))}
               </div>
             </div>
@@ -83,7 +84,7 @@ export default function CategoryEditor({ target, counts, onClose }) {
               <div className="flex flex-wrap gap-2">
                 {PALETTE.map(c => (
                   <button type="button" key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} aria-pressed={color === c}
-                    className={`size-8 rounded-full ${color === c ? 'ring-2 ring-slate-900 ring-offset-2 ring-offset-surface' : ''}`} style={{ backgroundColor: c }} />
+                    className={`size-8 rounded-[3px] ${color === c ? 'ring-2 ring-slate-900 ring-offset-2 ring-offset-surface' : ''}`} style={{ backgroundColor: c }} />
                 ))}
               </div>
             </div>

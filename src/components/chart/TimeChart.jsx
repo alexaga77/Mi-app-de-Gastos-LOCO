@@ -180,7 +180,7 @@ function Plot({ points, series, type = 'bars', height = 220, label, zoom = false
                       const from = type === 'stack' ? acc : 0;
                       acc += v;
                       const last = type !== 'stack' || !series.slice(k + 1).some(o => o.data[i]);
-                      return <path key={s.key ?? k} d={bandPath(left + (barW > 5 ? 1 : 0), y(from), Math.max(1, barW - (barW > 5 ? 2 : 0)), y(from + v), last ? Math.min(4, barW / 2) : 0, type === 'stack' && from > 0 ? 1 : 0)} fill={s.color} />;
+                      return <path key={s.key ?? k} d={bandPath(left + (barW > 5 ? 1 : 0), y(from), Math.max(1, barW - (barW > 5 ? 2 : 0)), y(from + v), last ? Math.min(9, barW * 0.55) : 0, type === 'stack' && from > 0 ? 1 : 0)} fill={s.color} />;
                     })}
                   </g>
                 );
@@ -230,7 +230,7 @@ function Readout({ what, points, series, i, format, onPick, onExpand, zoom, show
     <ul className={`text-xs ${many ? 'grid grid-cols-2 gap-x-4 gap-y-0.5 sm:flex sm:flex-wrap' : 'flex flex-wrap gap-x-3 gap-y-0.5'}`}>
       {(on || !one) && series.map((s, k) => (many || !on || s.data[i] != null) && (
         <li key={s.key ?? k} className="flex min-w-0 items-center gap-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
+          <span className="mark" style={s.dash ? { boxShadow: `inset 0 0 0 1.5px ${s.color}` } : { backgroundColor: s.color }} aria-hidden="true" />
           {!one && <span className="truncate text-slate-600">{s.label}</span>}
           {on && <b className="ml-auto tabular-nums text-slate-900 sm:ml-0">{s.data[i] == null ? '—' : format(s.data[i])}</b>}
         </li>

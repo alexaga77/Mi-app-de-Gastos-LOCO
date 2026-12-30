@@ -5,6 +5,7 @@ import { breakdown, inMonth } from '../../lib/stats.js';
 import { todayLocal, ym } from '../../lib/dates.js';
 import { centsToInput, eur, keypadToCents } from '../../lib/money.js';
 import { Panel } from './Panel.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Presupuestos silenciosos: solo una barra en Inicio, sin avisos ni notificaciones
 export default function BudgetsPanel() {
@@ -27,7 +28,7 @@ export default function BudgetsPanel() {
           const b = budgets.find(x => x.category_id === c.id);
           return (
             <li key={`${c.id}-${b?.amount_cents || 0}`} className="flex items-center gap-3 py-2">
-              <span aria-hidden="true">{c.icon}</span>
+              <Glyph icon={c.icon} color={c.color} className="size-5" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{c.name}</div>
                 <div className="text-xs text-slate-500">Este mes: {eur(spent.get(c.id) || 0, 0)}</div>

@@ -97,7 +97,7 @@ export default function MovementsView({ go }) {
       <section className="card p-4" aria-label="Resumen de lo filtrado">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="text-2xl font-extrabold tabular-nums tracking-tight">{eur(sum)}</div>
+            <div className="num text-2xl ">{eur(sum)}</div>
             <div className="text-sm text-slate-500">{filtered.length.toLocaleString('es-ES')} {filtered.length === 1 ? L.one : L.many}{filtered.length > 1 && ` · ${eur(Math.round(sum / filtered.length))} de media`}</div>
           </div>
           <div className="flex gap-1">

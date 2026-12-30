@@ -31,8 +31,8 @@ export default function CategoryBars({ rows, total, budgets = [], period }) {
                   <span className="shrink-0 text-sm font-bold tabular-nums">{eur(r.cents)}</span>
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, ratio * 100)}%`, backgroundColor: tone }} />
+                  <div className="h-1.5 flex-1 overflow-hidden slab bg-slate-100">
+                    <div className="h-full slab" style={{ width: `${Math.min(100, ratio * 100)}%`, backgroundColor: tone }} />
                   </div>
                   <span className="w-28 shrink-0 text-right text-[11px] tabular-nums text-slate-500">
                     {budget ? (ratio > 1 ? `+${eur(r.cents - budget, 0)} sobre ${eur(budget, 0)}` : `de ${eur(budget, 0)}`) : `${total ? Math.round((r.cents / total) * 100) : 0} %`}

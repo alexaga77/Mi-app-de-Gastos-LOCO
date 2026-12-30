@@ -3,6 +3,7 @@ import { useLedger } from '../../context/LedgerContext.jsx';
 import { eur } from '../../lib/money.js';
 import Delta from '../../components/ui/Delta.jsx';
 import Icon from '../../components/ui/Icon.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 // Tabla A vs B por categoría; cada categoría se despliega en subcategorías
 export default function CompareTable({ rows, labelA, labelB, shortA = labelA }) {
@@ -30,7 +31,7 @@ export default function CompareTable({ rows, labelA, labelB, shortA = labelA }) 
               <tr className={hasSubs ? 'cursor-pointer hover:bg-slate-50' : ''} onClick={() => hasSubs && toggle(r.id)}>
                 <td className="max-w-0 px-4 py-2.5 !whitespace-normal" style={{ width: '55%' }}>
                   <div className="flex min-w-0 items-center gap-2 font-semibold">
-                    <span aria-hidden="true">{cat?.icon || '❔'}</span>
+                    <Glyph icon={cat?.icon} color={cat?.color} className="size-4.5" />
                     <span className="truncate">{cat?.name || 'Sin categoría'}</span>
                     {hasSubs && <Icon name="chevron" className={`size-3.5 shrink-0 text-slate-400 transition ${expanded ? 'rotate-180' : ''}`} />}
                   </div>
@@ -56,4 +57,4 @@ export default function CompareTable({ rows, labelA, labelB, shortA = labelA }) 
   );
 }
 
-const Dot = ({ color }) => <span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ backgroundColor: color }} aria-hidden="true" />;
+const Dot = ({ color }) => <span className="mark mr-1.5 align-baseline" style={{ backgroundColor: color }} aria-hidden="true" />;

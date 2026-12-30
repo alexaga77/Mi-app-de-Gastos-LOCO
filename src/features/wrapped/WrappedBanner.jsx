@@ -15,10 +15,10 @@ export default function WrappedBanner() {
       <div className="absolute -right-6 -top-6 size-28 animate-[spin_14s_linear_infinite] bg-[#d9163d]" style={{ clipPath: CHAMFER }} aria-hidden="true" />
       <BrandMark className="relative h-10 shrink-0 text-[#d9163d]" />
       <div className="relative min-w-0 flex-1">
-        <div className="text-xl font-black uppercase italic leading-none">Tu {WRAPPED_YEAR} en gastos</div>
+        <div className="text-xl font-display font-black uppercase italic leading-none">Tu {WRAPPED_YEAR} en gastos</div>
         <div className="mt-1 text-sm opacity-70">Tu año resumido. Con sorpresas.</div>
       </div>
-      <span className="relative text-2xl font-black" aria-hidden="true">▶</span>
+      <span className="relative text-2xl font-display font-black" aria-hidden="true">▶</span>
     </button>
   );
 }

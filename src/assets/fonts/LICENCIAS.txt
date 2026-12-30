@@ -1,0 +1,2 @@
+Saira (Omnibus-Type) e Inter (Rasmus Andersson): SIL Open Font License 1.1, https://openfontlicense.org
+Subconjunto latino, tomado de Fontsource. Iconos de src/components/ui/icons.js: Phosphor Icons, licencia MIT.

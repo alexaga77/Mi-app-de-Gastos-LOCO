@@ -10,7 +10,6 @@ import ReconcileView from './features/reconcile/ReconcileView.jsx';
 import SettingsView from './features/settings/SettingsView.jsx';
 import CategoryManager from './features/settings/CategoryManager.jsx';
 import ExpenseSheet from './features/add/ExpenseSheet.jsx';
-import BrandMark from './components/ui/BrandMark.jsx';
 import { onWidgetAdd } from './lib/native.js';
 import { todayLocal } from './lib/dates.js';
 import { markSeen, shouldAutoOpen } from './features/wrapped/schedule.js';
@@ -107,10 +106,17 @@ export default function App() {
   );
 }
 
+const PLATE = 'M230 47H668L705 92 598 520 530 578H85L47 520 155 103Z';
+
+// La flecha del logo cae dentro de la O mientras carga
 function Splash() {
   return (
     <div className="flex min-h-full items-center justify-center bg-chrome">
-      <div role="status" aria-label="Cargando" className="animate-pulse text-brand"><BrandMark className="h-14" /></div>
+      <div role="status" aria-label="Cargando" ><svg viewBox="40 40 672 545" className="h-16">
+        <defs><clipPath id="plate"><path d={PLATE} /></clipPath></defs>
+        <path d={PLATE} className="fill-brand" />
+        <g clipPath="url(#plate)"><path d="M290 82H462V320H615L377 552 135 320H290Z" className="arrow-drop fill-chrome" style={{ transformBox: 'fill-box' }} /></g>
+      </svg></div>
     </div>
   );
 }

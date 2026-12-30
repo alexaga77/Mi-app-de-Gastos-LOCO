@@ -47,8 +47,8 @@ export default function Categories({ period, setPeriod, initialCat }) {
       <div className="card p-3"><PeriodBar value={period} onChange={setPeriod} /></div>
       <Card flush>
         <div className="px-4 pt-4 sm:px-5">
-          <div className="flex items-baseline justify-between gap-2"><span className="text-3xl font-extrabold tabular-nums tracking-tight">{eur(sum, 0)}</span><span className="text-xs text-slate-500">cambio frente a {labelOf(prev).toLowerCase()}</span></div>
-          <div className="mt-3 flex h-4 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">{now.map(r => <span key={r.id} style={{ flexGrow: r.cents, minWidth: 2, backgroundColor: tree.colorOf(r.id) }} />)}</div>
+          <div className="flex items-baseline justify-between gap-2"><span className="num text-3xl ">{eur(sum, 0)}</span><span className="text-xs text-slate-500">cambio frente a {labelOf(prev).toLowerCase()}</span></div>
+          <div className="mt-3 flex h-4 gap-0.5 overflow-hidden slab" aria-hidden="true">{now.map(r => <span key={r.id} style={{ flexGrow: r.cents, minWidth: 2, backgroundColor: tree.colorOf(r.id) }} />)}</div>
           <Segmented className="my-4" value={sort} onChange={setSort} options={SORTS} label="Ordenar por" />
         </div>
         <ul className="divide-y divide-slate-100 border-t border-slate-100">
@@ -129,7 +129,7 @@ export function Bar({ label, cents, max, color, onClick, value }) {
   return (
     <Tag onClick={onClick} className={`-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left text-sm ${onClick ? 'transition hover:bg-slate-50' : ''}`}>
       <span className="flex justify-between gap-2"><span className="truncate font-semibold">{label}</span><span className="tabular-nums">{value ?? eur(cents, 0)}</span></span>
-      <span className="mt-1 block h-2 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${(cents / max) * 100}%`, backgroundColor: color }} /></span>
+      <span className="mt-1 block h-2 overflow-hidden slab bg-slate-100"><span className="block h-full slab transition-[width] duration-300" style={{ width: `${(cents / max) * 100}%`, backgroundColor: color }} /></span>
     </Tag>
   );
 }

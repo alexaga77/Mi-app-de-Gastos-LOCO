@@ -25,7 +25,7 @@ export default function ProfileSwitcher({ compact = false, onManage }) {
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox" aria-expanded={open}
         className={compact
-          ? 'flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white'
+          ? 'flex min-h-11 items-center gap-2 cut bg-white/10 px-3 text-sm font-semibold text-white [--cut:10px]'
           : 'flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left text-sm font-semibold text-white hover:bg-white/10'}
       >
         <Avatar profile={active} />

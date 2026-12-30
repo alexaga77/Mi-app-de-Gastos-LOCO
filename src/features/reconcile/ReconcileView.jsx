@@ -8,6 +8,7 @@ import { eur } from '../../lib/money.js';
 import Icon from '../../components/ui/Icon.jsx';
 import Segmented from '../../components/ui/Segmented.jsx';
 import ExpenseRow from '../../components/ExpenseRow.jsx';
+import Glyph from '../../components/ui/Glyph.jsx';
 
 const fmt = iso => iso.split('-').reverse().join('/');
 // "COMPRA MERCADONA SL" → "Compra Mercadona Sl" (más legible como nota)
@@ -66,7 +67,7 @@ export default function ReconcileView() {
       <input ref={file} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} />
       {!result ? (
         <section className="card p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Cuadra tus gastos con el banco</h2>
+          <h2 className="title text-xl">Cuadra tus gastos con el banco</h2>
           <p className="mt-1 text-sm text-slate-600">La app compara lo que has apuntado con los cargos del extracto y te dice qué <b>falta</b> por apuntar y qué <b>sobra</b> (normalmente, pagos en efectivo). No se conecta al banco: tú subes el archivo y se queda en este dispositivo.</p>
           <ol className="mt-4 space-y-2 text-sm">
             <Step n="1">En la app de <b>ABANCA</b>, abre los movimientos de tu cuenta o tarjeta.</Step>
@@ -81,7 +82,7 @@ export default function ReconcileView() {
           <section className="card p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-sm font-bold">Del {fmt(result.from)} al {fmt(result.to)}</h2>
+                <h2 className="title">Del {fmt(result.from)} al {fmt(result.to)}</h2>
                 <p className="truncate text-xs text-slate-500">{bank.fileName} · {bank.rows.length} cargos{bank.income ? ` · ${bank.income} ${bank.income === 1 ? 'ingreso descartado' : 'ingresos descartados'}` : ''}</p>
               </div>
               <div className="flex gap-1">
@@ -97,7 +98,7 @@ export default function ReconcileView() {
             </dl>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1"><Icon name="check" className="size-4 text-emerald-600" /> {result.matched.length} cuadrados</span>
-              {result.cash.length > 0 && <span>💵 {result.cash.length} en efectivo</span>}
+              {result.cash.length > 0 && <span><Glyph icon="💵" /> {result.cash.length} en efectivo</span>}
               {result.ignored.length > 0 && <span>{result.ignored.length} ignorados</span>}
               <label className="ml-auto inline-flex items-center gap-1">Margen
                 <select value={tolerance} onChange={e => setTolerance(Number(e.target.value))} className="rounded-lg border border-slate-200 px-1 py-0.5">
@@ -114,7 +115,7 @@ export default function ReconcileView() {
           ]} />
 
           {tab === 'missing' && (
-            <List empty="Todo lo del banco está apuntado. 👌" hint="Cargos del banco que no encuentro en la app (mismo importe, fecha cercana).">
+            <List empty="Todo lo del banco está apuntado." hint="Cargos del banco que no encuentro en la app (mismo importe, fecha cercana).">
               {result.missing.map(b => (
                 <li key={b.key} className="px-4 py-3">
                   <div className="flex items-start gap-3">
@@ -131,7 +132,7 @@ export default function ReconcileView() {
                     </div>
                   )}
                   <div className="mt-2 flex gap-2">
-                    <button className="btn-primary min-h-9 px-3" onClick={() => openAdd({ date: b.date, amount_cents: b.cents, note: pretty(b.concept) })}><Icon name="plus" className="size-4" /> Apuntar</button>
+                    <button className="btn-ink min-h-9 px-3" onClick={() => openAdd({ date: b.date, amount_cents: b.cents, note: pretty(b.concept) })}><Icon name="plus" className="size-4" /> Apuntar</button>
                     <button className="btn-ghost min-h-9 px-3" onClick={() => toggleIgnore(b.key)}>Ignorar</button>
                   </div>
                 </li>
@@ -143,7 +144,7 @@ export default function ReconcileView() {
             <List empty="Nada sobra: todo lo apuntado está en el banco o es efectivo." hint="Apuntados en la app que no salen en el banco. Si los pagaste en efectivo, márcalos y dejarán de salir aquí.">
               {result.extra.map(e => (
                 <ExpenseRow key={e.id} e={e} showDate action={
-                  <button className="rounded-full border border-slate-200 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100" onClick={() => markCash(e)}>💵 Efectivo</button>
+                  <button className="cut border [--cut:9px] border-slate-200 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100" onClick={() => markCash(e)}><Glyph icon="💵" /> Efectivo</button>
                 } />
               ))}
             </List>
@@ -185,7 +186,7 @@ export default function ReconcileView() {
 }
 
 const Step = ({ n, children }) => (
-  <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n}</span><span className="pt-0.5 text-slate-700">{children}</span></li>
+  <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center cut [--cut:7px] bg-brand text-xs font-bold text-white">{n}</span><span className="pt-0.5 text-slate-700">{children}</span></li>
 );
 
 const Num = ({ label, value, strong }) => (
