@@ -106,3 +106,4 @@ La «O con flecha» del logo, en rojo `#d9163d` sobre negro tiza `#1c1b1a`. Los 
 - **Actualizaciones automáticas**: la app (plugin Capawesome Live Update) mira `/updates/latest.json` al arrancar, baja el paquete nuevo y lo aplica al volver a abrirla. Si algo falla al arrancar, vuelve sola a la versión anterior (`readyTimeout`).
 - **Cambios nativos** (plugins, widget, permisos): sube `versionCode` en `android/app/build.gradle`, genera el APK y despliega. Los móviles con el APK viejo dejan de recibir paquetes y ven un aviso para descargar el nuevo.
 - Vista previa de sorpresas en la web: `?preview=wrapped` y `?preview=birthday`.
+- Cumpleaños (`src/features/birthday/`): `Cake.jsx` es la tarta en SVG (también la usa el aviso de Inicio), al soplar las velas sale el ticket con el mensaje de `schedule.js`.

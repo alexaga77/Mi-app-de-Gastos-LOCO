@@ -20,7 +20,7 @@ export function Words({ text, className = '', delay = 0, stagger = 0.07 }) {
   return (
     <span className={className} aria-label={text}>
       {text.split(' ').map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom" aria-hidden="true">
+        <span key={i} className="-ml-[0.14em] inline-block overflow-hidden pb-[0.08em] pl-[0.14em] align-bottom" aria-hidden="true">
           <motion.span className="inline-block" initial={{ y: '110%', rotate: 6 }} animate={{ y: 0, rotate: 0 }}
             transition={{ delay: delay + i * stagger, duration: 0.7, ease: EASE }}>
             {w}&nbsp;

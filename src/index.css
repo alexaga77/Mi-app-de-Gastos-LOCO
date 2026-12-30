@@ -192,6 +192,17 @@ body {
 @keyframes arrow-drop { 0% { transform: translateY(-130%); } 45%, 75% { transform: none; } 100% { transform: translateY(130%); } }
 .arrow-drop { animation: arrow-drop 1.1s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
 
+/* Tarta del cumpleaños: caen las placas, tiemblan las llamas y salen apagadas en fila */
+@keyframes cake-drop { from { transform: translateY(-420px); opacity: 0; } 70% { transform: translateY(0) scaleY(0.94); opacity: 1; } }
+@keyframes cake-flicker { 50% { transform: skewX(-7deg) scaleY(1.12); } }
+@keyframes cake-smoke { from { opacity: 0.7; } to { opacity: 0; transform: translate(14px, -46px) skewX(-20deg); } }
+.cake { overflow: visible; }
+.cake-tier { transform-box: fill-box; transform-origin: bottom; animation: cake-drop 0.55s cubic-bezier(0.4, 0, 0.3, 1) var(--d) backwards; }
+.cake-still .cake-tier { animation: none; }
+.cake-flame { transform-box: fill-box; transform-origin: bottom; animation: cake-flicker 0.7s ease-in-out calc(var(--i) * -0.23s) infinite; transition: opacity 0.12s, scale 0.18s; transition-delay: calc(var(--i) * 0.09s); }
+.cake-out { opacity: 0; scale: 0.2; }
+.cake-smoke { transform-box: fill-box; opacity: 0; animation: cake-smoke 0.8s ease-out calc(var(--i) * 0.09s + 0.12s); }
+
 /* Aviso que sube desde abajo y barra con el tiempo que queda para deshacer */
 @keyframes toast-in { from { transform: translateY(24px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast-in { animation: toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -201,4 +212,4 @@ body {
 @keyframes row-flash { 0%, 30% { background-color: var(--color-brand-soft); } 100% { background-color: transparent; } }
 .row-flash { animation: row-flash 2.6s ease-out; }
 .row-flash-income { --color-brand-soft: var(--color-income-soft); }
-@media (prefers-reduced-motion: reduce) { .toast-in, .row-flash, .sheet-in, .fade-in, .view-in, .pulse-in, .arrow-drop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .toast-in, .row-flash, .sheet-in, .fade-in, .view-in, .pulse-in, .arrow-drop, .cake-tier, .cake-flame, .cake-smoke { animation: none; } }
