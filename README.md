@@ -5,10 +5,16 @@ App personal para apuntar gastos e ingresos a mano y compararlos: mes contra mes
 ## Qué hace
 
 - **Apuntar**: botón +, categoría → subcategoría → importe con teclado numérico. Fecha (hoy, ayer u otra), nota con sugerencias y etiquetas (#efectivo, #viaje…). Gastos rápidos para lo que se repite (vienen cargados los de su app anterior, se crean con la ★ o desde Ajustes), sin que nada se apunte solo.
-- **Inicio**: total del mes frente al mes anterior *a la misma altura*, frente al mismo mes del año pasado y frente a la media de todo el historial. Ritmo del mes (gasto acumulado día a día) y reparto por categoría con sus subcategorías.
+- **Inicio**: total del mes con previsión de cierre, frente al mes anterior *a la misma altura*, al mismo mes del año pasado y a la media. Ritmo del mes contra lo normal, lo más destacado y las métricas que elijas fijar.
 - **Ingresos**: su propia pestaña, con categorías, ingresos rápidos, buscador y Excel. Resumen del mes, balance (lo que entra menos lo que sale) y los últimos 12 meses. Van en tablas aparte: no cuentan en los totales de gastos, el Cuadre ni el widget.
-- **Comparar**: Gastos, Ingresos o Balance. Mes (contra el anterior, otro, o el mismo mes de otros años), Año (contra uno, dos, tres, todos o los que marques; mes a mes o acumulado), Categoría (evolución en 24 meses y por años) e Historial (mapa de calor años × meses).
-- **Gastos**: lista por días con buscador y filtros por mes, categoría y etiqueta. Exporta a Excel lo filtrado.
+- **Análisis** (de Gastos, Ingresos o Balance):
+  - *Comparar*: cualquier periodo (días, meses, trimestres, años o un tramo a medida) contra el anterior, otros años o el que elijas.
+  - *Evolución*: todo el historial en una gráfica que se amplía con pellizco, botones, rueda o minimapa y pasa sola de años a meses, semanas o días.
+  - *Categorías*: peso, cambio y frecuencia, con ficha propia para cada una.
+  - *Calendario*: mapa de calor del mes, del año y de todos los años.
+  - *Récords*: máximos, rachas, hábitos, tamaños, inflación personal, estacionalidad y previsión del año.
+  - Al tocar cualquier cifra o barra se abren los movimientos que la forman.
+- **Gastos**: lista por días con buscador, resumen y filtros por periodo, categorías, importe, etiqueta y orden. Exporta a Excel lo filtrado.
 - **Cuadre con el banco**: sube el Excel de movimientos de ABANCA y la app dice qué cargos *faltan* por apuntar (con botón para apuntarlos ya rellenos), qué gastos *sobran* (normalmente efectivo) y cuáles cuadran. Empareja por importe y fecha a ±3 días. El archivo no sale del dispositivo.
 - **Categorías**: árbol de categorías y subcategorías. Añadir subcategorías en línea, ordenar, cambiar icono y color, mover una subcategoría a otra categoría, fusionar (mueve sus gastos) y archivar (deja de salir al apuntar pero conserva el historial).
 - **Presupuestos silenciosos**: tope mensual opcional por categoría; en Inicio solo se ve la barra, sin avisos.
@@ -39,8 +45,8 @@ src/
 ├─ hooks/                   # consultas en vivo a la base local, sesión, media queries
 ├─ lib/                     # lógica pura y probada: dinero en céntimos, fechas, estadísticas, Excel, cuadre
 ├─ config/                  # libros (ledgers.js: gastos e ingresos), categorías por defecto y equivalencias con la app anterior
-├─ components/              # layout (barra lateral, navegación inferior) y UI reutilizable
-└─ features/                # una carpeta por pantalla: home, add, compare, movements, income, reconcile, settings
+├─ components/              # layout (barra lateral, navegación inferior) y UI reutilizable (chart/ = gráficas SVG propias, period/ = selector de periodos)
+└─ features/                # una carpeta por pantalla: home, add, analysis, compare, movements, income, reconcile, settings
 android/                    # proyecto nativo (Capacitor): icono, pantalla de carga y widget
 supabase/migrations/        # esquema SQL con seguridad por filas (RLS)
 tests/                      # Vitest

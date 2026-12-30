@@ -34,7 +34,7 @@ export default function SettingsView({ go, params = {} }) {
         <ProfilesPanel />
         <DataPanel />
       </div>
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <ShortcutsPanel />
         <LedgerProvider kind="incomes"><ShortcutsPanel /></LedgerProvider>
         <BudgetsPanel />

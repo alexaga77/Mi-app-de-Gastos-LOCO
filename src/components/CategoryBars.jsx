@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useLedger } from '../context/LedgerContext.jsx';
+import { useDrill } from '../context/DrillContext.jsx';
+import { has, labelOf } from '../lib/period.js';
 import { eur } from '../lib/money.js';
 import CategoryIcon from './ui/CategoryIcon.jsx';
 import Icon from './ui/Icon.jsx';
 
-// Gasto (o ingreso) por categoría con su barra; toca para ver subcategorías. Si hay presupuesto, la barra lo mide (sin avisos)
-export default function CategoryBars({ rows, total, budgets = [] }) {
-  const { tree } = useLedger();
+// Gasto (o ingreso) por categoría con su barra; toca para ver subcategorías y, con `period`, sus movimientos. Si hay presupuesto, la barra lo mide (sin avisos)
+export default function CategoryBars({ rows, total, budgets = [], period }) {
+  const { tree, many } = useLedger();
+  const drill = useDrill();
+  const show = (id, own) => drill({ title: `${tree.nameOf(id)} · ${labelOf(period)}`, match: e => has(period, e.date) && (own ? e.category_id === id : (tree.rootOf(e.category_id)?.id || 'none') === id) });
   const [open, setOpen] = useState(null);
   const max = Math.max(1, ...rows.map(r => r.cents));
   return (
@@ -40,11 +44,14 @@ export default function CategoryBars({ rows, total, budgets = [] }) {
             {expanded && (
               <ul className="bg-slate-50/70 pb-2 pl-[4.25rem] pr-4">
                 {r.subs.map(s => (
-                  <li key={s.id} className="flex justify-between py-1 text-sm">
-                    <span className="truncate text-slate-600">{s.id === r.id ? 'Sin subcategoría' : tree.nameOf(s.id)}</span>
-                    <span className="tabular-nums text-slate-700">{eur(s.cents)}</span>
+                  <li key={s.id}>
+                    <button disabled={!period} onClick={() => show(s.id, true)} className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-sm">
+                      <span className="truncate text-slate-600">{s.id === r.id ? 'Sin subcategoría' : tree.nameOf(s.id)}</span>
+                      <span className="tabular-nums text-slate-700">{eur(s.cents)}</span>
+                    </button>
                   </li>
                 ))}
+                {period && <li><button className="link" style={{ color: 'var(--ledger)' }} onClick={() => show(r.id)}>Ver los {r.count} {many}</button></li>}
               </ul>
             )}
           </li>

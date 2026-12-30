@@ -37,11 +37,12 @@
   --color-slate-900: #1a1918;
 }
 
-/* Gráficas (Chart.js lee estos valores) y mapa de calor: rampa roja de un solo tono (1 = más barato) */
+/* Gráficas (las leen los SVG) y mapa de calor: rampa roja de un solo tono (1 = más barato) */
 :root {
   color-scheme: light;
   --chart-a: #d9163d; --chart-b: #257de0; --chart-ref: #a39e96;
   --chart-c: #cc7a00; --chart-d: #0f9f90; --chart-d2: #d9518c; --chart-e: #8250df; /* años de más (d2 = d en ingresos) */
+  --ledger: var(--chart-a);
   --chart-income: #0a9d78;
   --chart-tick: #75706a; --chart-grid: #e6e3de; --chart-legend: #423f3b; --chart-tooltip: #1c1b1a; --chart-ring: #ffffff;
   --heat-0: var(--color-slate-50);
@@ -131,6 +132,10 @@ body {
 @utility btn-danger { @apply btn bg-rose-50 text-rose-700 hover:bg-rose-100; }
 @utility icon-btn { @apply inline-flex size-11 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800; }
 
+@utility chart-btn { @apply inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 transition hover:bg-slate-200 active:scale-95 disabled:opacity-35; }
+@utility chip { @apply inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-surface px-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.97]; }
+@utility link { @apply -my-2 inline-flex min-h-10 items-center text-sm font-semibold hover:underline; }
+
 /* Zonas seguras del móvil (cámara perforada y barra de gestos) */
 .pt-safe { padding-top: env(safe-area-inset-top); }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
@@ -142,6 +147,14 @@ body {
 @keyframes wrapped-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .wrapped-slide > .relative { z-index: 10; }
 
+/* Hojas y cambios de pantalla */
+@keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+.sheet-in { animation: sheet-in 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+.fade-in { animation: fade-in 0.18s ease-out; }
+.view-in { animation: view-in 0.24s ease-out; }
+
 /* Aviso que sube desde abajo y barra con el tiempo que queda para deshacer */
 @keyframes toast-in { from { transform: translateY(24px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast-in { animation: toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -151,4 +164,4 @@ body {
 @keyframes row-flash { 0%, 30% { background-color: var(--color-brand-soft); } 100% { background-color: transparent; } }
 .row-flash { animation: row-flash 2.6s ease-out; }
 .row-flash-income { --color-brand-soft: var(--color-income-soft); }
-@media (prefers-reduced-motion: reduce) { .toast-in, .row-flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .toast-in, .row-flash, .sheet-in, .fade-in, .view-in { animation: none; } }

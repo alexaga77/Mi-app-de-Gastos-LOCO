@@ -3,7 +3,7 @@ import { useApp } from './context/AppContext.jsx';
 import AppShell from './components/layout/AppShell.jsx';
 import Toast from './components/ui/Toast.jsx';
 import HomeView from './features/home/HomeView.jsx';
-import CompareView from './features/compare/CompareView.jsx';
+import AnalysisView from './features/analysis/AnalysisView.jsx';
 import IncomeView from './features/income/IncomeView.jsx';
 import MovementsView from './features/movements/MovementsView.jsx';
 import ReconcileView from './features/reconcile/ReconcileView.jsx';
@@ -16,6 +16,8 @@ import { todayLocal } from './lib/dates.js';
 import { markSeen, shouldAutoOpen } from './features/wrapped/schedule.js';
 import * as bday from './features/birthday/schedule.js';
 import { scheduleSurprises } from './lib/notifications.js';
+import { DrillProvider } from './context/DrillContext.jsx';
+import { onBackButton } from './lib/layers.js';
 import { markReady, updateCheck } from './lib/updates.js';
 
 // El Wrapped (con Motion) se carga aparte para no pesar en el arranque
@@ -43,7 +45,16 @@ export default function App() {
   useEffect(() => { addRef.current = openAdd; });
   useEffect(() => onWidgetAdd(() => addRef.current()), []);
 
-  // 2 de enero: el Wrapped se abre solo la primera vez
+  // Atrás en Android: cierra lo que esté abierto, vuelve a Inicio y, desde Inicio, sale
+  const backRef = useRef();
+  useEffect(() => {
+    backRef.current = () => {
+      if (birthday) { bday.markSeen(); closeBirthday(); } else if (wrapped) { markSeen(); closeWrapped(); } else if (route.view !== 'home') go('home'); else return false;
+      return true;
+    };
+  });
+  useEffect(() => onBackButton(() => backRef.current()), []);
+
   // La app arrancó bien: confirma la versión (si no, el plugin vuelve a la anterior) y busca novedades
   useEffect(() => { markReady().catch(() => {}); updateCheck(); }, []);
 
@@ -69,7 +80,7 @@ export default function App() {
   const key = `${pid}-${n}`; // al cambiar de perfil o de ruta se reinician los filtros
   const screens = {
     home: <HomeView key={key} go={go} />,
-    compare: <CompareView key={key} params={params} />,
+    compare: <AnalysisView key={key} params={params} />,
     movements: <MovementsView key={key} go={go} />,
     income: <IncomeView key={key} go={go} params={params} />,
     reconcile: <ReconcileView key={key} />,
@@ -79,7 +90,7 @@ export default function App() {
 
   return (
     <>
-      <AppShell view={view} go={go}>{screens[view]}</AppShell>
+      <DrillProvider><AppShell view={view} go={go}><div key={key + view} className="view-in">{screens[view]}</div></AppShell></DrillProvider>
       <ExpenseSheet />
       <Toast />
       {wrapped && (

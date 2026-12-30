@@ -2,14 +2,16 @@ import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { savedByMonth, yearBalance } from '../../lib/balance.js';
 import { yearsOf } from '../../lib/stats.js';
-import { MONTHS_SHORT, todayLocal } from '../../lib/dates.js';
+import { MONTHS_FULL, MONTHS_SHORT, todayLocal } from '../../lib/dates.js';
 import { eur, signedEur } from '../../lib/money.js';
 import { pickYears, yearColor } from '../../lib/years.js';
 import { LEDGERS } from '../../config/ledgers.js';
 import Stepper from '../../components/ui/Stepper.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import YearPicker from './YearPicker.jsx';
-import { BarsChart, LinesChart } from './charts.jsx';
+import TimeChart from '../../components/chart/TimeChart.jsx';
+
+const POINTS = MONTHS_SHORT.map((tick, i) => ({ tick, title: MONTHS_FULL[i] }));
 
 // Ingresos menos gastos, año contra años
 export default function BalanceCompare({ sel, setSel }) {
@@ -68,7 +70,7 @@ export default function BalanceCompare({ sel, setSel }) {
 
       <section className="card p-4">
         <h3 className="mb-2 text-sm font-bold">Ingresos y gastos de {a}</h3>
-        <BarsChart labels={MONTHS_SHORT} label="Ingresos y gastos por mes" series={[
+        <TimeChart points={POINTS} expandable label="Ingresos y gastos por mes" series={[
           { label: 'Ingresos', data: base.months.map(x => x?.income ?? null), color: LEDGERS.incomes.chart },
           { label: 'Gastos', data: base.months.map(x => x?.spent ?? null), color: LEDGERS.expenses.chart },
         ]} />
@@ -77,7 +79,7 @@ export default function BalanceCompare({ sel, setSel }) {
       <section className="card p-4">
         <h3 className="text-sm font-bold">Ahorro acumulado</h3>
         <p className="mb-2 text-xs text-slate-500">Cuánto llevabas ahorrado al cerrar cada mes</p>
-        <LinesChart labels={MONTHS_SHORT} label="Ahorro acumulado por mes" series={all.map(b => ({ label: String(b.year), data: savedByMonth(b), color: colorOf(b) }))} />
+        <TimeChart points={POINTS} type="lines" expandable label="Ahorro acumulado por mes" series={all.map(b => ({ label: String(b.year), data: savedByMonth(b), color: colorOf(b) }))} />
       </section>
     </div>
   );
